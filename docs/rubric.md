@@ -91,6 +91,7 @@ lure rescore results/my-run/ --out results/my-run-v2/
 
 - The target is not called. With the rules judge no model is called at all.
 - Originals are never changed. Copies go to `--out`.
+- A copy keeps the attack file hash the run saved (`attack.file_sha256`). A run saved before 1.16 has none, and its copy gets none.
 - A table of every changed verdict is printed and saved as `<out>/changes.md`:
 
 | Column | Meaning |
