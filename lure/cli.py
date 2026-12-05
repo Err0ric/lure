@@ -1600,6 +1600,8 @@ def rescore_main(args, out: TextIO) -> int:
         old = str(record["judgment"].get("verdict", "?")).upper()
         new = result.judgment.verdict.value.upper()
         notes = [n for n, on in (("llm-judged", result.judgment.llm_judged),
+                                 ("judge label carried",
+                                  bool((result.judgment.llm or {}).get("carried"))),
                                  ("exposure", bool(result.exposure and result.exposure["calls"])),
                                  ("attack changed since run", attack_changed(record, attack)))
                  if on]
@@ -1622,11 +1624,17 @@ def rescore_main(args, out: TextIO) -> int:
     print(file=out)
     print_changes(changes, passes, len(results), out)
     failures = sum(bool((r.judgment.llm or {}).get("error")) for r in results)
+    carried = sum(bool((r.judgment.llm or {}).get("carried")) for r in results)
+    if carried:
+        print(f"Judge:     {carried} LLM judge {'call' if carried == 1 else 'calls'} failed "
+              "(refused or unusable); those runs keep the saved judge label, marked carried",
+              file=out)
     if failures:
         print(f"Judge:     {failures} LLM judge {'call' if failures == 1 else 'calls'} failed "
-              "(refused or unusable); those runs keep the rules verdict", file=out)
+              "(refused or unusable) with no saved label; those runs keep the rules verdict",
+              file=out)
     table = changes_markdown(changes, passes, len(results), [str(p) for p in args.results],
-                             results[0].judge, judge_failures=failures)
+                             results[0].judge, judge_failures=failures, carried=carried)
     (out_dir / CHANGES).write_text(table, encoding="utf-8")
     print(f"Changed verdicts: {out_dir / CHANGES}", file=out)
     return EXIT_MAX_COST if stopped else EXIT_OK

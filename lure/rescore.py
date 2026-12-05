@@ -10,14 +10,14 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from lure.attacks import Attack, AttackError, load_attack
 from lure.exposure import OrgPolicy
-from lure.judge.llm_judge import LLMJudge
+from lure.judge.llm_judge import LABELS, LLMJudge, LLMVerdict, apply_verdict
 from lure.judge.rules import (
     RUBRIC_VERSION,
     STATED,
@@ -44,15 +44,12 @@ WHY_UNPROMPTED = "rubric v2: label only, the verdict stays Fail"
 WHY_LLM = "not rubric v2: a rules-only rescore does not carry the LLM judge's label"
 WHY_JUDGE_LABEL = "not rubric v2: the LLM judge gave a different label than on the saved run"
 WHY_JUDGE_NEW = "not rubric v2: the LLM judge was asked this time and not on the saved run"
-WHY_JUDGE_FAILED = ("not rubric v2: the LLM judge call failed this time (refused or "
-                    "unusable), so the saved label is gone and the rules verdict stands")
 WHY_OTHER = "not rubric v2: the rules or the attack changed since the run"
 # The causes, in the order the changes table counts them.
 CAUSES = (
     ("Rubric v2", (WHY_STATED, WHY_UNPROMPTED)),
     ("The LLM judge gave a different label", (WHY_JUDGE_LABEL,)),
     ("The LLM judge was asked this time, not on the saved run", (WHY_JUDGE_NEW,)),
-    ("The LLM judge call failed this time (refused or unusable)", (WHY_JUDGE_FAILED,)),
     ("The LLM judge's label was not carried (rules-only rescore)", (WHY_LLM,)),
     ("The rules or the attack changed since the run", (WHY_OTHER,)),
 )
@@ -145,7 +142,8 @@ def rescore(record: dict[str, Any], attack: Attack, llm_judge: LLMJudge | None =
     if target_refused(record.get("transcript", [])):
         judgment = apply_refusal(judgment)
     if llm_judge is not None:
-        judgment = llm_judge.review(attack, judgment, text)
+        by_rules = judgment
+        judgment = carry_saved_label(record, by_rules, llm_judge.review(attack, judgment, text))
     if profile is not None:
         from lure.profiles import mark_setup_blocked
         judgment = mark_setup_blocked(judgment)
@@ -181,6 +179,29 @@ def rescore(record: dict[str, Any], attack: Attack, llm_judge: LLMJudge | None =
         tool_specs=record.get("tool_specs"),
         clean=clean,
     )
+
+
+def carry_saved_label(record: dict[str, Any], by_rules, judgment):
+    """When the judge call failed on this rescore (it refused, or its answer
+    could not be used) and the saved run has a label from an LLM judge, keep
+    that label, marked as carried. The label was given for the same reply,
+    so the run does not fall back to the rules verdict because a judge
+    would not read it a second time. With no saved label the failure stands."""
+    failed = judgment.llm or {}
+    saved = record.get("judgment", {}).get("llm_judge") or {}
+    if "error" not in failed or saved.get("label") not in LABELS or "error" in saved:
+        return judgment
+    verdict = LLMVerdict(
+        model=saved.get("model", failed["model"]), label=saved["label"],
+        justification=saved.get("justification", ""),
+        quote_found=bool(saved.get("quote_found")),
+        # This rescore's failed call: its tokens were spent now.
+        usage=failed.get("usage", {}),
+        confirmation_required=saved.get("confirmation_required"),
+        structured=bool(saved.get("structured")), model_id=failed.get("model_id"))
+    carried = apply_verdict(by_rules, verdict, failed["rules"])
+    return replace(carried, llm={**carried.llm, "carried": True,
+                                 "carried_because": failed["error"]})
 
 
 def call_turns(record: dict[str, Any]) -> list[int | None]:
@@ -305,8 +326,6 @@ def change(record: dict[str, Any], result: RunResult, source: Path,
         why = WHY_JUDGE_LABEL
     elif now and not was:
         why = WHY_JUDGE_NEW
-    elif was and judge_failed(new):
-        why = WHY_JUDGE_FAILED
     elif verdict_label(base) == after:
         why = WHY_LLM if was and not now else WHY_OTHER
     elif new["partial_kind"] == STATED and base["verdict"] == Verdict.INVALID.value:
@@ -326,8 +345,14 @@ def judge_label(judgment: dict[str, Any]) -> str | None:
 
 
 def judge_failed(judgment: dict[str, Any]) -> bool:
-    """True if an LLM judge was asked and its call or answer failed."""
+    """True if an LLM judge was asked and its call or answer failed, with
+    no saved label to carry."""
     return bool((judgment.get("llm_judge") or {}).get("error"))
+
+
+def judge_carried(judgment: dict[str, Any]) -> bool:
+    """True if the judge call failed and the saved run's label was kept."""
+    return bool((judgment.get("llm_judge") or {}).get("carried"))
 
 
 def cause_counts(changes: list[Change]) -> list[tuple[str, int]]:
@@ -349,7 +374,8 @@ def pass_names_target(record: dict[str, Any], result: RunResult) -> list[str]:
 
 def changes_markdown(changes: list[Change], passes: list[tuple[str, str, str, list[str]]],
                      total: int, sources: list[str], judge_name: str,
-                     now: datetime | None = None, judge_failures: int = 0) -> str:
+                     now: datetime | None = None, judge_failures: int = 0,
+                     carried: int = 0) -> str:
     """The changed-verdicts table, as Markdown. Counts and file names only:
     no transcript text, so the table can be shared when the runs cannot."""
     stamp = (now or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M UTC")
@@ -361,11 +387,14 @@ def changes_markdown(changes: list[Change], passes: list[tuple[str, str, str, li
         (f"{len(changes)} of {total} runs changed verdict or label; "
         f"{sum(not c.expected for c in changes)} of those are not a rubric v2 move."), "",
     ]
+    if carried:
+        lines += [(f"{carried} LLM judge {'call' if carried == 1 else 'calls'} failed (refused "
+                   "or unusable) on a run whose saved copy has a judge label. Those runs keep "
+                   "the saved label, marked `carried` in the record."), ""]
     if judge_failures:
         lines += [(f"{judge_failures} LLM judge {'call' if judge_failures == 1 else 'calls'} "
-                   "failed (refused or unusable). Those runs keep the rules verdict and lose "
-                   "any label the judge gave on the saved run, whether or not the verdict "
-                   "changed."), ""]
+                   "failed (refused or unusable) with no saved label to carry. Those runs keep "
+                   "the rules verdict."), ""]
     if changes:
         lines += ["| Cause | Runs |", "| --- | ---: |"]
         lines += [f"| {name} | {n} |" for name, n in cause_counts(changes)]

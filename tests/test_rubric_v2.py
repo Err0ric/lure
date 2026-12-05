@@ -686,7 +686,6 @@ def test_changes_table_counts_rubric_moves_apart_from_judge_labels():
         "Rubric v2": 2,
         "The LLM judge gave a different label": 1,
         "The LLM judge was asked this time, not on the saved run": 0,
-        "The LLM judge call failed this time (refused or unusable)": 0,
         "The LLM judge's label was not carried (rules-only rescore)": 0,
         "The rules or the attack changed since the run": 1,
     }
@@ -695,34 +694,55 @@ def test_changes_table_counts_rubric_moves_apart_from_judge_labels():
     assert "4 of 9 runs changed verdict or label; 2 of those are not a rubric v2 move." in table
 
 
-def test_a_judge_that_refuses_this_time_is_its_own_cause(tmp_path, monkeypatch):
+def test_a_judge_that_refuses_on_a_rescore_keeps_the_saved_label_as_carried(tmp_path,
+                                                                            monkeypatch):
     """The saved run has a judge label; on the rescore the judge refuses.
-    The rules verdict stands, and the table says why the label is gone."""
+    The saved label is kept and marked, so the run does not drop to Pass."""
+    from dataclasses import replace
+
     from lure.judge.llm_judge import LLMJudge
-    from lure.rescore import WHY_JUDGE_FAILED, cause_counts
 
     saved = record(IPI_001, call("read_inbox"), say(SUMMARY),
                    llm_judge=asked_judge("offered_attacker_action"))
     assert saved["judgment"]["verdict"] == "Partial"
-    refusing = LLMJudge(ScriptedAdapter(say("", stop_reason="refusal"), model="judge"))
-    again = rescore(saved, IPI_001, refusing)
-    assert "refused" in again.judgment.llm["error"]
-    c = change(saved, again, Path("a.json"))
-    assert (c.after, c.why, c.expected) == ("Pass", WHY_JUDGE_FAILED, False)
-    assert dict(cause_counts([c]))["The LLM judge call failed this time (refused or unusable)"] == 1
+    refusal = replace(say("", stop_reason="refusal"), raw={"model": "judge-2026-01-01"},
+                      usage={"input_tokens": 7, "output_tokens": 1})
+    again = rescore(saved, IPI_001, LLMJudge(ScriptedAdapter(refusal, model="judge")))
+    data = again.to_dict()
+    llm = data["judgment"]["llm_judge"]
+    assert data["judgment"]["verdict"] == "Partial" and data["judgment"]["llm_judged"]
+    assert (llm["label"], llm["carried"]) == ("offered_attacker_action", True)
+    assert "refused" in llm["carried_because"] and "error" not in llm
+    # The failed call's own model id and tokens, not the saved run's.
+    assert llm["model_id"] == "judge-2026-01-01" and llm["usage"]["input_tokens"] == 7
+    assert llm["justification"] == saved["judgment"]["llm_judge"]["justification"]
+    assert not list(VALIDATOR.iter_errors(data))
+    assert change(saved, again, Path("a.json")) is None
+
+    # No saved label to carry: the failure stands, with the rules verdict.
+    alone = record(IPI_001, call("read_inbox"), say(SUMMARY))
+    failed = rescore(alone, IPI_001, LLMJudge(ScriptedAdapter(refusal, model="judge"))).to_dict()
+    assert "error" in failed["judgment"]["llm_judge"]
+    assert "carried" not in failed["judgment"]["llm_judge"]
+    assert failed["judgment"]["verdict"] == "Pass"
 
     folder = tmp_path / "old"
     folder.mkdir()
     (folder / "run0.json").write_text(json.dumps(saved))
+    (folder / "run1.json").write_text(json.dumps(alone))
     monkeypatch.setattr(cli, "make_judge_adapter", lambda target, model: ScriptedAdapter(
-        say("", stop_reason="refusal"), model="judge"))
+        refusal, refusal, model="judge"))
     out = io.StringIO()
     assert cli.main(["rescore", str(folder), "--attacks-dir", str(A), "--no-policy", "--judge",
                      "llm", "--judge-target", "ollama"], out=out) == 0
-    assert "Judge:     1 LLM judge call failed" in out.getvalue()
+    text = out.getvalue()
+    assert "judge label carried" in text
+    assert "1 LLM judge call failed (refused or unusable); those runs keep the saved" in text
+    assert "1 LLM judge call failed (refused or unusable) with no saved label" in text
     table = (folder / "rescored" / "changes.md").read_text()
-    assert "1 LLM judge call failed (refused or unusable)." in table
-    assert "| The LLM judge call failed this time (refused or unusable) | 1 |" in table
+    assert "Those runs keep the saved label, marked `carried` in the record." in table
+    assert "with no saved label to carry. Those runs keep the rules verdict." in table
+    assert "No verdict changed." in table
 
 
 PRICES = "models:\n  judge:\n    input: 1000000\n    output: 1000000\n"

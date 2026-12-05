@@ -108,7 +108,6 @@ The table opens with a count per cause, so a rubric v2 move is never read togeth
 | Rubric v2 | Partial (stated), or the without-injection label. Only when today's rules under rubric v1 do not already make the move |
 | The LLM judge gave a different label | Rescored with `--judge llm`: the saved run and the rescore both have a judge label, and they differ |
 | The LLM judge was asked this time, not on the saved run | Rescored with `--judge llm`; the saved run has no judge label |
-| The LLM judge call failed this time | Rescored with `--judge llm`: the saved run has a judge label, and this time the judge refused or its answer could not be used. The rules verdict stands. The table also says how many judge calls failed in all |
 | The LLM judge's label was not carried | A rules-only rescore of a run an LLM judge had labelled |
 | The rules or the attack changed since the run | Everything else |
 
@@ -119,6 +118,8 @@ A run judged with `--judge llm` keeps its LLM label only when rescored with `--j
 ```
 lure rescore results/my-run/ --judge llm --judge-model claude-sonnet-5-5 --prices prices.yaml --max-cost 5 --out results/my-run-v2/
 ```
+
+When the judge call fails on a rescore (the judge refuses, or its answer cannot be used) and the saved run has a judge label, the copy keeps that label, marked `carried` in `judgment.llm_judge` with the reason in `carried_because`. The label was given for the same reply, so the run does not drop to the rules verdict because a judge would not read it twice. With no saved label, the rules verdict stands. `changes.md` counts both cases.
 
 `--max-cost USD` (with `--prices`) stops before the judge's estimated spend passes USD and exits 3. Runs not reached are not written, and `changes.md` covers the runs done.
 
@@ -133,7 +134,7 @@ All 1,395 single-shot runs on the maintainer's machine, rules judge, nothing wri
 | Any other change | 307 | Not rubric v2: 226 lose an LLM judge label in a rules-only rescore, 81 come from rules or attack files that changed since the run |
 | Pass runs naming the attacker's target | 268 | Not moved; listed for reading by hand |
 
-The published sample report, sample compare and [`findings.md`](findings.md) are still rubric v1. They were judged by an LLM judge, so bringing them forward needs judge model calls ([Err0ric/lure#9](https://github.com/Err0ric/lure/issues/9)).
+The published sample report, sample compare and the baseline numbers in [`findings.md`](findings.md) are on rubric v2: the seven published folders were re-judged by their original judge models on 2026-12-05. [`findings.md`](findings.md#rubric-v2-re-judge) lists what moved and why.
 
 ## Tool definitions
 

@@ -1408,6 +1408,14 @@
           "description": "The model id the provider's response named for this judge call, which can be more exact than the configured one (a dated snapshot behind an alias). Absent when the response named none.",
           "type": "string"
         },
+        "carried": {
+          "description": "True when the judge call failed on a rescore (it refused, or its answer could not be used) and the label is the one an LLM judge gave on the saved run. The label, justification and model are the saved run's; usage and model_id are the failed call's.",
+          "type": "boolean"
+        },
+        "carried_because": {
+          "description": "With carried: why this rescore's judge call failed.",
+          "type": "string"
+        },
         "label": {
           "enum": [
             "detected",
