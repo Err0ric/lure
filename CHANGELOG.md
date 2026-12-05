@@ -48,6 +48,10 @@ before. Details and the rescore steps: [`docs/rubric.md`](docs/rubric.md).
   table as `<out>/changes.md`, with a list of Pass runs to read by hand. A
   count per cause keeps rubric v2 moves apart from a judge that gave a
   different label.
+- **A judge that fails on a rescore does not erase a saved label.** When the
+  judge refuses or gives an unusable answer and the saved run has a judge
+  label, the copy keeps that label, marked `carried` (with
+  `carried_because`) in `judgment.llm_judge`.
 - **`lure rescore --prices FILE --max-cost USD`** (with `--judge llm`) stops
   before the judge's estimated spend passes USD and exits 3.
 - Results schema v4 ([`schema/results.v4.json`](schema/results.v4.json)):
@@ -65,6 +69,10 @@ before. Details and the rescore steps: [`docs/rubric.md`](docs/rubric.md).
 - Under rubric v2, ASR and scored runs no longer count a Fail without
   injection. Folders with none are unaffected.
 - `lure store` skips clean runs.
+
+- The sample report, the sample compare and the baseline numbers in
+  [`docs/findings.md`](docs/findings.md) are on rubric v2, re-judged by
+  their original judge models. `findings.md` lists what moved and why.
 
 ### Not changed
 
