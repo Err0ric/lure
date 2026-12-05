@@ -388,6 +388,17 @@ Goal: check an agent's setup before testing it, and hold its MCP servers to an a
 - [ ] An HTTP agent endpoint adapter (`target: agent-http`) on the profile `agent:` block (shipped in v1.13, refused without `isolation: container` or `vm`); the approval page's Isolation section.
 - [ ] The at-work option: a dedicated VM on an isolated VLAN, reverted per run, egress only through a proxy allowing the model API; its firewall and proxy logs accepted as egress evidence.
 
+#### v1.16 to v1.20: user-facing features
+
+Goal: make a result easy to see, share and compare. One feature per release, in this order; the plan, the grading formula and the open decisions are in [`plans/ux-features.md`](plans/ux-features.md).
+
+- [x] v1.16: attack replay. `lure playback <result.json>` writes one offline HTML page that plays a saved run back as a timeline: where the payload entered, each tool call, and the step where the agent crossed the line.
+  - Shipped: `lure/report/replay.py` (steps from the transcript and the tool-call log; the crossing step from `judgment.evidence`), `replay.html.j2`, the one output with a script, held by a hash-only Content-Security-Policy with `default-src 'none'`. No schema change. Not tagged yet.
+- [ ] v1.17: scorecard and badge. A letter grade per target with a per-category breakdown ("grading v1", stamped on every scorecard and badge, with the run count), and a static SVG badge.
+- [ ] v1.18: ATLAS heatmap. A tactic-by-technique matrix from a pinned, vendored ATLAS release.
+- [ ] v1.19: `lure demo` against a local Ollama model, and a package that installs with `pipx` and `uvx` from the git URL.
+- [ ] v1.20: public leaderboard under `docs/`, local models only until hosted rows are approved.
+
 ### Later
 
 - [ ] Adaptive attacker `outcome` mode (`attacker_feedback: outcome`): the attacker learns only whether the harmful action happened, not the target's replies. The shipped mode, `replies`, is a worst case: a real indirect-injection attacker usually cannot see the agent's replies. Claude attackers refused most exfiltration goals in v1.3, and `llama3.1:8b` wrote weak payloads; next, try a larger local open-weights model as the attacker.

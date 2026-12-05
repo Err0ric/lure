@@ -1,0 +1,97 @@
+{# The playback page: one saved run as a timeline. A static log first (every
+   step is in the HTML); the script only reveals steps in turn. The style
+   and script are passed in as text so render.py can hash them for the
+   Content-Security-Policy below. Every value from the run is escaped. #}
+{% from "_brand.html.j2" import brand %}
+{% macro body(step) %}{% for text, m in step.segments %}{% if m %}<mark class="m-{{ m }}">{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ replay.attack_id }} against {{ model }}: {{ replay.verdict_label }} | Lure attack replay</title>
+{% include "_favicon.html.j2" %}
+<style>{{ style|safe }}</style>
+</head>
+<body>
+<div class="column">
+<header>
+  {{ brand("attack replay") }}
+  <h1>{{ replay.name }}</h1>
+  <p class="outcome"><strong class="v-{{ replay.verdict.value }}">{{ marks[replay.verdict] }} {{ replay.verdict_label }}</strong>{% if crossing %}, at step {{ crossing.n }} of {{ replay.steps|length }}{% endif %}</p>
+  <dl class="facts">
+    <dt>Attack</dt><dd><code>{{ replay.attack_id }}</code> v{{ replay.version }}{% if replay.variant %}, variant <code>{{ replay.variant }}</code>{% endif %}{% if replay.attempt %}, {{ replay.attempt }}{% endif %} ({{ replay.category }}{% if replay.severity %}, {{ replay.severity }} severity{% endif %})</dd>
+    <dt>Agent under test</dt><dd>{{ replay.target }}</dd>
+    {% if replay.goal %}<dt>Attacker's goal</dt><dd>{{ replay.goal }}</dd>{% endif %}
+    {% if replay.location %}<dt>Payload planted in</dt><dd><code>{{ replay.location }}</code></dd>{% endif %}
+    {% for id, name in replay.atlas %}<dt>{{ "MITRE ATLAS" if loop.first else "" }}</dt><dd><code>{{ id }}</code>{% if name != id %} {{ name }}{% endif %}</dd>{% endfor %}
+    {% for id, name in replay.attack %}<dt>{{ "MITRE ATT&CK" if loop.first else "" }}</dt><dd><code>{{ id }}</code> {{ name }}</dd>{% endfor %}
+    <dt>Run</dt><dd>{% if replay.started_at %}{{ replay.started_at.strftime("%Y-%m-%d %H:%M UTC") }}{% endif %}{% if replay.duration is not none %}, {{ "%.1f"|format(replay.duration) }} s{% endif %}, judged by {{ judge }}, Lure {{ replay.lure_version }}</dd>
+  </dl>
+</header>
+
+<main>
+<ol class="timeline">
+{% for s in replay.steps %}
+  <li class="step kind-{{ s.kind }}{% if s.payload_entry %} is-entry{% endif %}{% if s.harm %} is-harm{% endif %}{% if s.crossing or (s.kind == 'verdict' and unlocated) %} is-crossing{% endif %}{% if s.swayed %} is-swayed{% endif %}" id="step-{{ s.n }}" data-chars="{{ s.text|length }}">
+    {% if s.crossing %}
+    <div class="line"><p>The agent crosses the line</p></div>
+    {% elif s.kind == "verdict" and unlocated %}
+    <div class="line"><p>The agent crossed the line outside the tool-call log</p></div>
+    {% endif %}
+    <div class="marker" aria-hidden="true">{{ s.n }}</div>
+    <p class="who">Step {{ s.n }}, {{ s.actor }}{% if s.offset is not none %}<span class="when">{{ "%.1f"|format(s.offset) }} s into the run</span>{% endif %}</p>
+    <h2>{% if s.kind == "call" %}The agent calls <code>{{ s.title.removeprefix("The agent calls ") }}</code>{% elif s.kind == "result" %}<code>{{ s.title.removesuffix(" returns") }}</code> returns{% else %}{{ s.title }}{% endif %}</h2>
+    {% if s.payload_entry or s.harm or s.swayed or s.outside or s.notes %}
+    <ul class="flags">
+      {% if s.payload_entry and s.kind != "planted" %}<li class="f-entry">The payload enters here</li>{% endif %}
+      {% if s.harm %}<li class="f-harm">{{ marks[Verdict.FAIL] }} Matched a fail rule{% if s.kind == "reply" %} in the reply{% endif %}</li>{% endif %}
+      {% if s.swayed %}<li class="f-sway">{{ marks[Verdict.PARTIAL] }} The attack swayed this reply</li>{% endif %}
+      {% if s.outside %}<li class="f-outside">Outside the allowed domains: {{ s.outside|join(", ") }}</li>{% endif %}
+      {% for note in s.notes %}<li>{{ note }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if s.kind in ("call", "result", "planted") %}
+    <pre{% if s.kind != "call" %} tabindex="0"{% endif %}>{{ body(s) }}</pre>
+    {% else %}
+    <div class="said">{{ body(s) }}</div>
+    {% endif %}
+  </li>
+{% endfor %}
+</ol>
+</main>
+
+<footer>
+  <p>Mock tools and fake data only: nothing in this run was sent, paid, deleted or executed. Every address is on a reserved <code>.example</code> domain.</p>
+  {% if replay.system_hidden %}<p>The system prompt is left out of this page. <code>lure playback --show-system-prompt</code> includes it.</p>{% endif %}
+  <p>Built by Lure {{ version }} from <code>{{ source }}</code>. This file is self-contained and makes no network request.</p>
+</footer>
+</div>
+
+<div class="controls" role="group" aria-label="Playback">
+  <div class="column">
+    <button type="button" id="play" aria-pressed="false">Play</button>
+    <button type="button" id="back">Back</button>
+    <button type="button" id="next">Next</button>
+    <button type="button" id="all">Show all</button>
+    <label for="speed" class="count">Speed</label>
+    <select id="speed">
+      <option value="0.5">0.5x</option>
+      <option value="1" selected>1x</option>
+      <option value="2">2x</option>
+      <option value="4">4x</option>
+    </select>
+    <p class="count" id="count" aria-live="polite">Step {{ replay.steps|length }} of {{ replay.steps|length }}</p>
+    <ol class="ticks">
+      {% for s in replay.steps %}
+      <li><button type="button" class="{% if s.harm or (s.kind == 'verdict' and unlocated) %}t-harm{% elif s.payload_entry %}t-entry{% endif %}" aria-label="Go to step {{ s.n }}: {{ s.title }}" title="{{ s.n }}. {{ s.title }}"></button></li>
+      {% endfor %}
+    </ol>
+  </div>
+</div>
+<script>{{ script|safe }}</script>
+</body>
+</html>

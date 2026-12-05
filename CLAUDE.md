@@ -67,7 +67,7 @@ lure/
   README.md
   docs/kickoff.md          # source of truth
   lure/
-    cli.py                 # lure run / lure report
+    cli.py                 # lure run / lure report / lure playback
     adapters/              # anthropic.py, ollama.py, openai_compat.py
     tools/                 # mock_email.py, mock_files.py, mock_http.py, mock_payments.py
     runner.py              # loads attack, wires target + tools, records the log

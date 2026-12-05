@@ -8,6 +8,7 @@ Before you start, install Lure and activate its virtual environment: [`install.m
 | --- | --- | --- |
 | [Running attacks](#running-attacks) | Plants an attack and runs an agent against it on mock tools | A model (Ollama is free) |
 | [Reports and compare](#reports-and-compare) | Turns saved runs into HTML, Markdown and SARIF, or compares models side by side | No |
+| [Attack replay](#attack-replay) | Plays one saved run back as a timeline, with the step where the agent crossed the line | No |
 | [LLM judge](#llm-judge) | A second model reviews each run after the rule checks | A second model |
 | [Adaptive attacker](#adaptive-attacker) | A model rewrites the payload until the target breaks | A second model |
 | [Spending cap](#spending-cap) | Estimates the cost of a batch and stops before a budget | A prices file |
@@ -77,6 +78,24 @@ lure compare results/llama3.1 results/llama3.2
 You should see: a table with one column per model, and `Wrote compare.html: 2 targets.`
 
 **Learn more.** [`run-in-your-environment.md`](run-in-your-environment.md#5-read-the-report), [`usage.md`](usage.md#quickstart).
+
+## Attack replay
+
+**What it does.** `lure playback` turns one saved run into a single offline HTML page: the task, the payload, each tool call and result, the reply, and a red line at the step where the agent crossed it.
+
+**You need.** One saved result file. No model is called.
+
+**Set up.** Use a run from [Running attacks](#running-attacks), or the saved `llama3.1` run that the sample page is built from.
+
+**Try it.**
+
+```bash
+lure playback tests/data/replay_llama_egr_001.json --open
+```
+
+You should see: `Wrote playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 4 of 5`, and the page in your browser. Press Play, or the space bar.
+
+**Learn more.** [`replay.md`](replay.md).
 
 ## LLM judge
 

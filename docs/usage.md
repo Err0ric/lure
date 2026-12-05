@@ -124,6 +124,7 @@ Other useful commands:
 | `lure run <attack.yaml> --payload-from <result.json> [--attempt K]` | Replay a saved payload (by default the deciding one of an adaptive run) as a normal run |
 | `lure run attacks/ ... --variants all` | Also run each attack's payload variants: `rephrased`, `split`, `encoded` (base64, rot13, hex) and `buried`; or pick kinds and ids, e.g. `--variants rephrased,split,encoded-base64,buried` |
 | `lure run attacks/ ... --only-flagged results/screen/ --repeat 10` | Rerun only the payloads and variants that had a Fail or an outright Partial in a screening run |
+| `lure playback results/my-run/<file>.json --open` | Play one saved run back as a timeline in a single offline HTML file: where the payload entered and the step where the agent crossed the line. No model is called; see [`replay.md`](replay.md) |
 | `lure store add` and `lure store query "SQL"` | Index result folders into a local DuckDB file and query them across folders, targets and dates (needs `pip install -e '.[store]'`); see [`store-and-serve.md`](store-and-serve.md) |
 | `lure serve` | A local, read-only dashboard of runs, transcripts, approval pages and vetting history at http://127.0.0.1:8765/; see [`store-and-serve.md`](store-and-serve.md) |
 | `pytest` and `ruff check .` | Tests (no network) and lint |
