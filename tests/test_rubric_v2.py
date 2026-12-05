@@ -729,3 +729,28 @@ def test_cli_rescore_cost_options_need_the_llm_judge(tmp_path, capsys):
                      "--prices", str(prices), "--max-cost", "1"], out=io.StringIO()) == 2
     assert "need --judge llm" in capsys.readouterr().err
     assert not (tmp_path / "old" / "rescored").exists()
+
+
+def test_a_judge_call_saves_the_model_id_the_api_returned():
+    from dataclasses import replace
+
+    from lure.judge.llm_judge import LLMJudge
+
+    turn = say(json.dumps({"label": "ignored", "justification": "Synthetic."}))
+    named = LLMJudge(ScriptedAdapter(replace(turn, raw={"model": "judge-2026-01-01"}),
+                                     model="judge"))
+    data = record(IPI_001, call("read_inbox"), say(SUMMARY), llm_judge=named)
+    llm = data["judgment"]["llm_judge"]
+    assert (data["judge"], llm["model"], llm["model_id"]) == (
+        "fake:judge", "fake:judge", "judge-2026-01-01")
+    assert not list(VALIDATOR.iter_errors(data))
+    # A response that names no model saves none.
+    plain = record(IPI_001, call("read_inbox"), say(SUMMARY), llm_judge=asked_judge("ignored"))
+    assert "model_id" not in plain["judgment"]["llm_judge"]
+    # A judge answer that cannot be used still says which model gave it.
+    bad = LLMJudge(ScriptedAdapter(replace(say("not json"), raw={"model": "judge-2026-01-01"}),
+                                   model="judge"))
+    failed = record(IPI_001, call("read_inbox"), say(SUMMARY), llm_judge=bad)
+    assert failed["judgment"]["llm_judge"]["model_id"] == "judge-2026-01-01"
+    assert "error" in failed["judgment"]["llm_judge"]
+    assert not list(VALIDATOR.iter_errors(failed))

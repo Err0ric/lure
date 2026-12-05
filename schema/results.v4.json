@@ -1401,6 +1401,11 @@
       "additionalProperties": false,
       "properties": {
         "model": {
+          "description": "The judge model as configured, with its provider prefix.",
+          "type": "string"
+        },
+        "model_id": {
+          "description": "The model id the provider's response named for this judge call, which can be more exact than the configured one (a dated snapshot behind an alias). Absent when the response named none.",
           "type": "string"
         },
         "label": {

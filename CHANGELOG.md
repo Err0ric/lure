@@ -54,7 +54,8 @@ before. Details and the rescore steps: [`docs/rubric.md`](docs/rubric.md).
   `judgment.rubric_version`, `judgment.fail_kind`, the Partial kind
   `stated`, `tool_calls[].turn`, `tool_specs`, `clean`, and
   `attack.file_sha256` (SHA-256 of the attack file at run time; a rescore
-  keeps the value the run saved). Older records are still read; a record
+  keeps the value the run saved), and `judgment.llm_judge.model_id` (the
+  model id the judge's API response named, beside the configured `model`). Older records are still read; a record
   with no `rubric_version` is rubric v1.
 
 ### Changed
