@@ -65,6 +65,35 @@ jobs:
           test -z "$(docker ps -aq --filter label=lure.sandbox)"
           test -z "$(docker network ls -q --filter label=lure.sandbox)"
 
+  # One (attack id, version) must always be one text: results and scorecards
+  # name an attack that way. Fails when an attack file changed with no
+  # version bump since the base commit.
+  attack-versions:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: No attack changed without a version bump
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            base="origin/$BASE_REF"
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          else
+            base="origin/$DEFAULT_BRANCH"
+          fi
+          python scripts/check_attack_versions.py --base "$base"
+
   gitleaks:
     runs-on: ubuntu-24.04
     steps:

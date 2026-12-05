@@ -131,10 +131,12 @@ rejects a real-looking secret. Then:
 6. Run it for real against at least one target and include the verdicts in
    the PR.
 
-**Changing an existing attack** in a way that changes its results (a
-stricter rule, a new system prompt): bump `version`, and keep the old one as
-`<id>-v<N>.yaml` so its findings stay reproducible. Folder runs use only the
-current version.
+**Changing an existing attack** in any way, even a comment or a typo: bump
+`version`, and keep the old one as `<id>-v<N>.yaml` so its findings stay
+reproducible. Folder runs use only the current version. CI's
+`attack-versions` job (`scripts/check_attack_versions.py`) fails when an
+attack file's bytes change and its version does not: results and scorecards
+name an attack by id and version, so one (id, version) is always one text.
 
 - [ ] Copy `<id>.yaml` to `<id>-v<N>.yaml` (N is the old version) before
       editing, byte-identical

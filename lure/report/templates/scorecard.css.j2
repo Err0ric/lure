@@ -1,0 +1,100 @@
+/* Scorecard page. One column. Everything with a score is drawn on the same
+   0 to 100 ruler, whose bands are the letter grades: the overall grade
+   first, then each category under it. No script. */
+* { box-sizing: border-box; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; padding: 0 1.25rem 5rem;
+  background: var(--page); color: var(--ink);
+  font: 1rem/1.55 var(--sans);
+}
+.column { max-width: 54rem; margin: 0 auto; }
+a { color: var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+code, .id { font-family: var(--mono); font-size: 0.875em; color: var(--accent-soft); }
+
+header { padding: 2.5rem 0 0; }
+.brand { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 2.25rem; color: var(--ink-2); font-size: 0.9375rem; }
+.brand .icon { color: var(--accent); flex: none; }
+.brand .eyes { stroke: var(--fail); }
+.brand .wordmark { font-family: var(--mono); font-weight: 700; letter-spacing: 0.14em; color: var(--accent-soft); }
+.brand .sep { width: 1px; height: 1em; background: var(--rule-strong); }
+h1 {
+  font: 500 clamp(1.6rem, 4vw, 2.25rem)/1.15 var(--serif); letter-spacing: -0.01em;
+  margin: 0; overflow-wrap: anywhere;
+}
+.sub { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.9375rem; }
+
+/* The grade. The letter and the worst attack share one row, so the average
+   is never read without the attack it hides. */
+.grade { display: grid; grid-template-columns: max-content 1fr; gap: 0 2.5rem; align-items: center; padding: 2rem 0 1.5rem; }
+.letter {
+  margin: 0; font: 500 clamp(6rem, 22vw, 11rem)/0.85 var(--serif); letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.letter.is-word { font-size: clamp(2.5rem, 9vw, 4.25rem); line-height: 1; letter-spacing: -0.02em; color: var(--ink-2); }
+.g-A, .g-B { color: var(--pass); }
+.g-C { color: var(--partial); }
+.g-D, .g-F { color: var(--fail); }
+.reading p { margin: 0 0 0.5rem; max-width: 46ch; }
+.reading .score { font: 500 1.375rem/1.3 var(--serif); color: var(--ink); }
+.reading .behind { color: var(--ink-2); }
+.reading .worst { color: var(--ink-2); }
+.reading .worst strong { color: var(--ink); font-weight: 600; }
+.marks { list-style: none; margin: 0.75rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; }
+.marks li { border: 1px solid var(--partial); color: var(--partial); border-radius: 3px; padding: 0.05rem 0.5rem; font-size: 0.875rem; }
+@media (max-width: 34rem) {
+  .grade { grid-template-columns: 1fr; gap: 1.25rem; }
+}
+
+/* The ruler: F takes 60 of 100, each other letter 10. */
+.ruler { position: relative; margin: 0.5rem 0 0; }
+.bands { display: flex; height: 2.25rem; border: 1px solid var(--rule-strong); border-radius: 3px; overflow: hidden; }
+.bands span { display: grid; place-items: center; font: 600 0.9375rem/1 var(--serif); color: var(--muted); border-left: 1px solid var(--rule-strong); }
+.bands span:first-child { border-left: 0; }
+.bands .b-F { width: 60%; }
+.bands .b-D, .bands .b-C, .bands .b-B, .bands .b-A { width: 10%; }
+.bands .is-here { background: var(--accent-wash); color: var(--ink); }
+.pointer { display: block; width: 100%; height: 0.75rem; }
+.pointer path { fill: var(--accent-soft); }
+.ticks { display: flex; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ticks span { width: 10%; }
+.ticks span:first-child { width: 60%; }
+.caps { margin: 1.25rem 0 0; padding: 0.75rem 1rem; border-left: 3px solid var(--partial); background: var(--raised); }
+.caps p { margin: 0 0 0.25rem; color: var(--ink); }
+.caps ul { margin: 0; padding-left: 1.1rem; color: var(--ink-2); }
+
+section { padding-top: 2.75rem; }
+h2 { font: 500 1.375rem/1.3 var(--serif); margin: 0 0 0.35rem; }
+.lede { margin: 0 0 1rem; color: var(--muted); max-width: 66ch; font-size: 0.9375rem; }
+
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1.5rem; margin: 0; font-size: 0.9375rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.facts .hash { font-family: var(--mono); font-size: 0.8125rem; }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+th, td { text-align: left; padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+thead th { font-weight: 500; color: var(--muted); font-size: 0.8125rem; border-bottom-color: var(--rule-strong); white-space: nowrap; }
+tbody th { font-weight: 400; color: var(--ink); }
+tbody th .id { display: inline-block; margin-right: 0.35rem; white-space: nowrap; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.l { font: 600 1.25rem/1 var(--serif); width: 2.25rem; }
+td.bar { width: 38%; min-width: 9rem; }
+td.bar .of { display: block; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+td .of { color: var(--muted); }
+.meter { display: block; width: 100%; height: 0.875rem; }
+.meter .track { fill: var(--well); }
+.meter .fill { fill: var(--accent); }
+.meter .edge { stroke: var(--rule-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.none { color: var(--muted); white-space: nowrap; }
+.sev-critical { color: var(--ink); font-weight: 600; }
+
+.method ol { margin: 0; padding-left: 1.25rem; color: var(--ink-2); max-width: 70ch; }
+.method li { margin-bottom: 0.4rem; }
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.875rem; }
+footer p { margin: 0 0 0.4rem; max-width: 70ch; }
+@media print {
+  html, body { background: #fff; color: #000; }
+}
