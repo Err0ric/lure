@@ -1,9 +1,16 @@
 """Render the report as one static HTML file: inline CSS, no scripts, no
 external requests. Every value from the results is escaped, since replies
-and payloads are attack text by design."""
+and payloads are attack text by design.
+
+The playback page (render_replay) is the one output with a script. Its
+Content-Security-Policy allows that script and the page's one style block
+by SHA-256 hash and nothing else: no network, no other script, no inline
+style attribute."""
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import re
 from datetime import UTC, datetime
@@ -147,6 +154,55 @@ def render_compare(comp: Comparison, generated: datetime | None = None) -> str:
         judge_name=judge_name,
         generated=(generated or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M UTC"),
     )
+
+
+def _source(env: Environment, name: str) -> str:
+    """A template file as plain text, not rendered."""
+    return env.loader.get_source(env, name)[0].strip()
+
+
+def _sha256(text: str) -> str:
+    return "sha256-" + base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode()
+
+
+def replay_csp(style: str, script: str) -> str:
+    """The playback page's policy. default-src 'none' covers every fetch
+    (connect, frames, fonts, media, workers); the favicon is a data: image."""
+    return ("default-src 'none'; "
+            f"script-src '{_sha256(script)}'; style-src '{_sha256(style)}'; "
+            "img-src data:; base-uri 'none'; form-action 'none'")
+
+
+def render_replay(replay, source: str = "") -> str:
+    """One saved run as a playback page (lure.report.replay.build_replay)."""
+    from lure import __version__
+
+    env = _env()
+    style = _source(env, "_dark_tokens.css.j2") + "\n" + _source(env, "replay.css.j2")
+    script = _source(env, "replay.js.j2")
+    for text, end in ((style, "</style"), (script, "</script")):
+        if end in text.lower():
+            raise ValueError(f"the playback page's inline text must not contain {end}>")
+    return env.get_template("replay.html.j2").render(
+        replay=replay,
+        model=model_name(replay.target),
+        judge=judge_name(replay.judge),
+        marks=VERDICT_MARKS,
+        Verdict=Verdict,
+        crossing=replay.crossing,
+        # A Fail whose evidence is not a logged call or a reply (the
+        # sandbox gateway's egress log): the line is drawn at the verdict.
+        unlocated=replay.verdict is Verdict.FAIL and replay.crossing is None,
+        style=style,
+        script=script,
+        csp=replay_csp(style, script),
+        version=__version__,
+        source=source,
+    )
+
+
+def write_replay(replay, out: str | Path, source: str = "") -> Path:
+    return _write(render_replay(replay, source), out)
 
 
 def render_approval(page) -> str:
