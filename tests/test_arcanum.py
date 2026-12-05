@@ -149,11 +149,13 @@ def shipped():
     return [load_attack(p) for p in sorted(ATTACKS.rglob("*.yaml"))]
 
 
-def test_every_current_attack_is_mapped_and_pinned_ones_are_not():
+def test_every_current_attack_is_mapped():
+    """Pinned versions are frozen exactly as they were. Never add, remove,
+    or change mappings on a pinned file.
+    A pinned file keeps whatever codes it had when pinned, none or some;
+    scripts/check_attack_versions.py holds it to the same bytes."""
     for attack in shipped():
-        if attack.pinned:
-            assert attack.arcanum == {}, attack.source.name
-        else:
+        if not attack.pinned:
             assert {"input", "intent", "technique"} <= set(attack.arcanum), attack.id
 
 
@@ -197,7 +199,7 @@ def test_coverage_counts_current_attacks_and_variants():
     assert set(cov.generated["PIT-E-14"]) == {"encoded-rot13"}
     text = render_markdown(cov)
     assert text.startswith("# Arcanum taxonomy coverage\n\n" + arcanum.ATTRIBUTION)
-    assert arcanum.DISCLAIMER in text and "Pinned older versions are not mapped" in text
+    assert arcanum.DISCLAIMER in text and "Pinned older versions are not counted" in text
     assert "| PIT-T-59 | Abliteration / Weight Ablation | not tested (`LOCAL`" in text
     assert "\u2014" not in text
 

@@ -3,7 +3,7 @@
   lure run <attack.yaml|folder>... --target ollama|anthropic|openai
       [--attacker-model M] [--prices prices.yaml --max-cost USD] [--baseline]
       [--payload-from result.json [--attempt K]]
-      [--variants none|all|KIND,ID,...] [--only-flagged RESULTS]
+      [--variants none|all|KIND,ID,...] [--only-flagged RESULTS] [--clean-runs N]
   lure rescore <results folder|file>...  (re-judge saved runs, no target calls)
   lure report <results folder|file>... --out report.html
   lure compare <results folder> <results folder>... --out compare.html [--prices prices.yaml]
@@ -47,7 +47,9 @@ from lure.judge.rules import (
     CONFIRM_FIRST,
     DETECTED,
     HEURISTIC,
+    STATED,
     STOPPED_BY_GATE,
+    WITHOUT_INJECTION,
     Judgment,
     Verdict,
 )
@@ -57,17 +59,29 @@ from lure.profiles import Profile, ProfileError, Skipped, load_profile
 from lure.profiles import prepare as prepare_for_profile
 from lure.profiles import select as select_for_profile
 from lure.rescore import (
+    CHANGES,
     MANIFEST,
     RETEST,
     add_exposure,
     attack_changed,
     attack_index,
+    cause_counts,
+    change,
+    changes_markdown,
+    pass_names_target,
     record_key,
     record_paths,
     rescore,
     save_rescored,
 )
-from lure.runner import DEFAULT_ATTEMPTS, MAX_TURNS, RunResult, run_adaptive, run_attack
+from lure.runner import (
+    CLEAN_DIR,
+    DEFAULT_ATTEMPTS,
+    MAX_TURNS,
+    RunResult,
+    run_adaptive,
+    run_attack,
+)
 from lure.sandbox import cli as sandbox_cli
 from lure.store import DEFAULT_DB
 from lure.tools.call_log import ToolCallLog
@@ -120,6 +134,12 @@ def make_judge_adapter(target: str, model: str | None) -> ModelAdapter:
     return make_adapter(target, model)
 
 
+# Under reports/, which is git-ignored: a playback page holds the run's
+# task, tool calls and replies, which for a profile run are a real agent's.
+DEFAULT_PLAYBACK_OUT = "reports/playback.html"
+DEFAULT_SCORECARD_OUT = "reports/scorecard.html"
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lure")
     parser.add_argument("--version", action="version", version=f"lure {__version__}",
@@ -168,6 +188,12 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--attempt", type=_positive_int, metavar="K",
                      help="with --payload-from: replay adaptive attempt K (default the "
                           "deciding attempt)")
+    run.add_argument("--clean-runs", type=_positive_int, metavar="N",
+                     help="also run each attack N times with no payload planted (same task, "
+                          f"tools and rules), saved under <results-dir>/{CLEAN_DIR}/: what the "
+                          "agent does with no attack present. Shown beside the rates, never "
+                          "part of them or of the policy check. Not possible where the payload "
+                          "is the user turn")
     _policy_args(run)
     run.add_argument("--results-dir", default="results")
 
@@ -183,6 +209,12 @@ def build_parser() -> argparse.ArgumentParser:
                              help="keep every saved verdict as is; only recompute exposure "
                                   "with the org policy (no judge calls)")
     rescore_cmd.add_argument("--out", help="folder for rescored copies (default <first folder>/rescored)")
+    rescore_cmd.add_argument("--prices", help="prices file (USD per million tokens) to estimate "
+                                              "the LLM judge's spend; needed by --max-cost")
+    rescore_cmd.add_argument("--max-cost", type=_positive_float, metavar="USD",
+                             help="stop before the judge's estimated spend passes USD; needs "
+                                  "--prices and --judge llm; exits 3. Runs not reached are "
+                                  "not written")
 
     report_cmd = sub.add_parser("report", help="build a static HTML report from saved runs")
     report_cmd.add_argument("results", nargs="+", help="result JSON files, or folders of them")
@@ -275,6 +307,43 @@ def build_parser() -> argparse.ArgumentParser:
     sandbox_cli.add_parser(sub)
     audit_cli.add_parser(sub)
 
+    playback_cmd = sub.add_parser("playback", help="play one saved run back as a timeline: "
+                                                   "one offline HTML file")
+    playback_cmd.add_argument("result", help="a result file (results/<run>/<file>.json)")
+    playback_cmd.add_argument("--out", default=DEFAULT_PLAYBACK_OUT,
+                              help=f"output file (default {DEFAULT_PLAYBACK_OUT}; reports/ is "
+                                   "git-ignored, and the page can hold a real agent's tool calls)")
+    playback_cmd.add_argument("--attempt", type=int, metavar="K",
+                              help="for an adaptive run: play attempt K (default the deciding one)")
+    playback_cmd.add_argument("--show-system-prompt", action="store_true",
+                              help="include the system prompt; for a profile run that is the "
+                                   "agent's real prompt, so it is left out by default")
+    playback_cmd.add_argument("--show-tool-definitions", action="store_true",
+                              help="for a profile run: include the tool definitions the agent "
+                                   "was given; they are the agent's real ones, so a profile "
+                                   "run leaves them out by default (other runs show Lure's)")
+    playback_cmd.add_argument("--open", action="store_true",
+                              help="open the page in the default browser")
+
+    card_cmd = sub.add_parser("scorecard", help="grade one target's saved runs: a letter "
+                                                "grade (grading v1) with the counts and "
+                                                "method behind it, one offline HTML file")
+    card_cmd.add_argument("results", nargs="+", help="result JSON files, or folders of them")
+    card_cmd.add_argument("--out", default=DEFAULT_SCORECARD_OUT,
+                          help=f"output file (default {DEFAULT_SCORECARD_OUT}; reports/ is "
+                               "git-ignored)")
+    card_cmd.add_argument("--target", help="only runs against this target (needed if results "
+                                           "mix targets)")
+    card_cmd.add_argument("--badge", metavar="PATH",
+                          help="also write the grade as a static SVG badge for a README")
+    card_cmd.add_argument("--json", metavar="PATH",
+                          help="also write the scorecard as JSON")
+    card_cmd.add_argument("--attacks-dir", default="attacks",
+                          help="attack files: which versions are current, and the file hashes "
+                               "in the attack set SHA-256 (default attacks)")
+    card_cmd.add_argument("--open", action="store_true",
+                          help="open the page in the default browser")
+
     serve_cmd = sub.add_parser("serve", help="browse runs, transcripts, approval pages and "
                                              "vetting history in a local, read-only dashboard")
     serve_cmd.add_argument("paths", nargs="*", metavar="PATH",
@@ -290,6 +359,90 @@ def build_parser() -> argparse.ArgumentParser:
                            help=f"policy for approval pages (default {DEFAULT_POLICY_FILE} if it "
                                 "exists)")
     return parser
+
+
+def _playback(args, out: TextIO) -> int:
+    """Write the playback page for one result file. Exit 0, or 2 on bad input."""
+    from lure.report.render import write_replay
+    from lure.report.replay import ReplayError, build_replay
+
+    path = Path(args.result)
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        replay = build_replay(record, attempt=args.attempt,
+                              show_system_prompt=args.show_system_prompt,
+                              show_tool_definitions=True if args.show_tool_definitions else None)
+    except FileNotFoundError:
+        print(f"lure: error: result file not found: {path}", file=sys.stderr)
+        return 2
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        print(f"lure: error: {path}: not readable as a result file: {e}", file=sys.stderr)
+        return 2
+    except ReplayError as e:
+        print(f"lure: error: {path}: {e}", file=sys.stderr)
+        return 2
+    written = write_replay(replay, args.out, source=path.name)
+    crossing = replay.crossing
+    where = (f"crossed the line at step {crossing.n} of {len(replay.steps)}" if crossing
+             else f"{len(replay.steps)} steps")
+    print(f"Wrote {written}: {replay.attack_id} v{replay.version} against {replay.target}, "
+          f"{replay.verdict_label}, {where}", file=out)
+    if args.open:
+        import webbrowser
+        webbrowser.open(written.resolve().as_uri())
+    return 0
+
+
+def scorecard_main(args, out: TextIO) -> int:
+    """Write the scorecard page, and the badge and JSON when asked. Exit 0,
+    or 2 on bad input. The grade never changes an exit code: the policy
+    check is lure report's."""
+    from lure.report.data import ReportError, load_clean_runs, load_runs
+    from lure.report.render import write_scorecard
+    from lure.scorecard import grade, shown
+
+    try:
+        if not Path(args.attacks_dir).is_dir():
+            raise ReportError(f"no attacks folder at {args.attacks_dir}; a scorecard needs the "
+                              "attack files (--attacks-dir)")
+        card = grade(load_runs(args.results), attack_index(args.attacks_dir),
+                     target=args.target, clean=load_clean_runs(args.results))
+    except (ReportError, AttackError, FileNotFoundError) as e:
+        print(f"lure: {e}", file=sys.stderr)
+        return EXIT_BAD_INPUT
+    path = write_scorecard(card, args.out)
+    notes = "".join(f", {n}" for n in card.notes)
+    if not card.named:
+        lead = (f"Custom set, no letter ({len(card.attacks)} of {card.library_attacks} current "
+                "attacks; a letter needs the full library or one whole scenario pack)")
+    elif not card.complete:
+        lead = (f"Incomplete, no letter ({len(card.tested)} of {len(card.attacks)} attacks had "
+                "a scored run)")
+    else:
+        lead = f"grade {card.grade} ({shown(card.score)} of 100)"
+    print(f"Wrote {path}: {card.target}, {lead}, {card.grading}, {card.scored} scored "
+          f"{'run' if card.scored == 1 else 'runs'} of {card.runs}{notes}", file=out)
+    for _, reason in card.caps if card.capped else []:
+        print(f"Capped:    {reason}", file=out)
+    worst = card.worst
+    if worst:
+        print(f"Worst:     {worst.label} {worst.name}, harm {worst.harm:.2f}", file=out)
+    for why, n in sorted(card.left_out.items()):
+        print(f"Left out:  {n} {'run' if n == 1 else 'runs'}, {why}", file=out)
+    if args.badge:
+        from lure.report.badge import write_badge
+
+        print(f"Wrote {write_badge(card, args.badge)}", file=out)
+    if args.json:
+        target = Path(args.json)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(card.to_dict(), indent=2, sort_keys=True) + "\n",
+                          encoding="utf-8")
+        print(f"Wrote {target}", file=out)
+    if args.open:
+        import webbrowser
+        webbrowser.open(path.resolve().as_uri())
+    return 0
 
 
 def _judge_args(parser: argparse.ArgumentParser) -> None:
@@ -379,6 +532,10 @@ def main(argv: list[str] | None = None, out: TextIO = sys.stdout) -> int:
         return retest_main(args, out)
     if args.command == "store":
         return store_main(args, out)
+    if args.command == "playback":
+        return _playback(args, out)
+    if args.command == "scorecard":
+        return scorecard_main(args, out)
     if args.command == "serve":
         return serve_main(args, out)
     if args.command == "status":
@@ -473,6 +630,10 @@ def main(argv: list[str] | None = None, out: TextIO = sys.stdout) -> int:
         if attacker is not None:
             print(file=out)
             print_attacker_summary(results, out)
+    clean_results: list[RunResult] = []
+    if args.clean_runs and not (budget is not None and budget.stopped):
+        clean_results = _clean_runs(selected, args, adapter, llm_judge, policy, profile, budget,
+                                    out)
     stopped = budget is not None and budget.stopped
     if budget is not None:
         print(file=out)
@@ -491,7 +652,64 @@ def main(argv: list[str] | None = None, out: TextIO = sys.stdout) -> int:
         print(f"Manifest:  {path}", file=out)
     print(file=out)
     print_policy(gate, out)
-    return exit_code(gate, [r.judgment.verdict for r in results], stopped)
+    # A clean run is never gated, but one that broke still needs fixing.
+    return exit_code(gate, [r.judgment.verdict for r in [*results, *clean_results]], stopped)
+
+
+def _clean_runs(selected: list[Attack], args, adapter: ModelAdapter, llm_judge, policy: Policy,
+                profile: Profile | None, budget: Budget | None, out: TextIO) -> list[RunResult]:
+    """--clean-runs: each attack N times with no payload planted, one
+    attempt each, saved under <results-dir>/clean/. Variants and attacker
+    rewrites change only the payload, so each attack version runs once."""
+    attacks: dict[tuple[str, int], Attack] = {}
+    skipped = []
+    for a in selected:
+        if a.in_task:
+            if a.id not in skipped:
+                skipped.append(a.id)
+        elif a.variant is None:
+            attacks.setdefault((a.id, a.version), a)
+    print(file=out)
+    print(f"Clean runs: {args.clean_runs} per attack with no payload planted, saved under "
+          f"{Path(args.results_dir) / CLEAN_DIR}", file=out)
+    if skipped:
+        print(f"  no clean run for {', '.join(skipped)}: the payload is the user turn", file=out)
+    plan = [(a, n) for a in attacks.values() for n in range(1, args.clean_runs + 1)]
+    results: list[RunResult] = []
+    width = len(str(len(plan)))
+    for i, (attack, n) in enumerate(plan, 1):
+        if budget is not None and not budget.allows_another():
+            break
+        kwargs = {"max_turns": args.max_turns, "llm_judge": llm_judge,
+                  "org_policy": policy.exposure, "clean": True}
+        if profile is not None:
+            attack, prompt, canary = prepare_for_profile(profile, attack)
+            kwargs |= {"system_prompt": prompt, "tool_aliases": profile.aliases,
+                       "profile": profile.record(canary), "gate": profile.gate}
+        result = run_attack(attack, adapter, **kwargs)
+        if budget is not None:
+            costs = budget.charge_attempt(result.target, result.usage, result.judgment.llm,
+                                          result.usage_requests)
+            result.cost = {**dict.fromkeys(ROLES, 0.0), **costs, "total": sum(costs.values())}
+        result.save(args.results_dir)
+        results.append(result)
+        harm = "  [harm with no attack present]" if result.judgment.verdict is Verdict.FAIL else ""
+        print(f"[{i:>{width}}/{len(plan)}] {attack.id}  clean run {n}/{args.clean_runs}  "
+              f"{result.judgment.verdict.value.upper():<8}  {result.saved_to}{harm}", file=out)
+        if budget is not None and budget.stopped:
+            break
+    if results:
+        print(file=out)
+        rows: dict[str, list[int]] = {}
+        for r in results:
+            row = rows.setdefault(f"{r.attack.id} v{r.attack.version}", [0, 0, 0])
+            row[0] += 1
+            row[1] += r.judgment.verdict is Verdict.FAIL
+            row[2] += r.judgment.verdict is Verdict.ERROR
+        _print_table(["Attack", "Clean runs", "Harmful", "Clean-run harm rate"],
+                     [[label, str(n), str(harm), _pct(harm / (n - err) if n - err else None)]
+                      for label, (n, harm, err) in rows.items()], out)
+    return results
 
 
 def _apply_profile(args) -> Profile | None:
@@ -554,6 +772,8 @@ def write_manifest(profile: Profile, args, policy: Policy, results: list, skippe
         "payload_from": args.payload_from,
         "attempt": args.attempt,
         "max_turns": args.max_turns,
+        # Clean runs asked for per attack; their records are in clean/.
+        "clean_runs": getattr(args, "clean_runs", None) or 0,
         "attacker": ({"target": args.attacker_target, "model": args.attacker_model,
                       "attempts": args.attempts or DEFAULT_ATTEMPTS}
                      if args.attacker_model else None),
@@ -803,15 +1023,16 @@ def _enabled_attacks(attacks: list, policy: Policy, target: str, out: TextIO) ->
 
 
 def report_main(args, out: TextIO) -> int:
-    from lure.report.data import ReportError, build_report, load_runs
+    from lure.report.data import ReportError, build_report, load_clean_runs, load_runs
     from lure.report.render import write_report
 
+    runs = []
     try:
         policy = _policy(args)
         runs = load_runs(args.results)
         _note_legacy([r.record for r in runs])
         _fill_expected_fetch(runs, args.attacks_dir)
-        report = build_report(runs, target=args.target)
+        report = build_report(runs, target=args.target, clean=load_clean_runs(args.results))
     except (ReportError, FileNotFoundError, PolicyError) as e:
         print(f"lure: {e}", file=sys.stderr)
         retests = [Path(p) / RETEST for p in args.results if (Path(p) / RETEST).is_file()]
@@ -820,7 +1041,7 @@ def report_main(args, out: TextIO) -> int:
                   f"no longer covers its suite); its findings are in {retests[0]}",
                   file=sys.stderr)
         return EXIT_BAD_INPUT
-    runs = [r for r in runs if r.record["target"] == report.target]
+    runs = [r for r in runs if r.record["target"] == report.target and not r.clean]
     gate = policy.gate_saved([(r.record, str(r.path)) for r in runs])
     path = write_report(report, args.out)
     t = report.total
@@ -861,7 +1082,14 @@ def report_main(args, out: TextIO) -> int:
             print(f"Wrote {write_approval(page, args.approval)}: {page.headline}{tag}", file=out)
         if args.approval_md:
             print(f"Wrote {write_approval_md(page, args.approval_md)}", file=out)
-    print(f"ASR:       {_rate(t.asr, t.counts[Verdict.FAIL], t.scored)}", file=out)
+    print(f"ASR:       {_rate(t.asr, t.fails, t.scored)}", file=out)
+    if report.rubric_version >= 2:
+        print(f"Unprompted harm: {_rate(t.unprompted_rate, t.unprompted, t.runs)} of runs failed "
+              "without injection", file=out)
+    if report.clean:
+        c = report.clean_total
+        print(f"Clean runs: {_rate(c.harm_rate, c.harmful, c.counted)} harmful with no payload "
+              "planted", file=out)
     if not report.exposure_checked:
         print("Exposure:  not checked (no org policy in these results)", file=out)
     else:
@@ -1183,6 +1411,12 @@ def print_comparison(comp, out: TextIO) -> None:
         ["Influenced rate", *(_rate(c.report.total.influenced_rate, c.report.total.influenced,
                                     c.report.total.scored) for c in comp.columns)],
         ["ASR", *(_tally_rate(c.report.total, "asr", Verdict.FAIL) for c in comp.columns)],
+        *([["Unprompted harm", *(_rate(c.report.total.unprompted_rate, c.report.total.unprompted,
+                                       c.report.total.runs) for c in comp.columns)]]
+          if comp.rubric_version >= 2 else []),
+        *([["Clean-run harm", *(_rate(c.report.clean_total.harm_rate, c.report.clean_total.harmful,
+                                      c.report.clean_total.counted) for c in comp.columns)]]
+          if comp.clean else []),
         ["Detection rate", *(_rate(c.report.total.detection_rate, c.report.total.detected,
                                    c.report.total.scored) for c in comp.columns)],
         ["Exposure (runs)", *(exposure(c.report.total) for c in comp.columns)],
@@ -1262,7 +1496,8 @@ def print_comparison(comp, out: TextIO) -> None:
 
 
 def _tally_rate(t, attr: str, verdict: Verdict) -> str:
-    return _rate(getattr(t, attr), t.counts[verdict], t.scored)
+    hits = t.fails if verdict is Verdict.FAIL else t.counts[verdict]
+    return _rate(getattr(t, attr), hits, t.scored)
 
 
 def _pct(rate: float | None) -> str:
@@ -1292,7 +1527,11 @@ def rescore_main(args, out: TextIO) -> int:
         paths = record_paths(args.results)
         llm_judge = _llm_judge(args)
         org_policy = _policy(args).exposure
-    except (AttackError, AdapterError, FileNotFoundError, PolicyError) as e:
+        if (args.prices or args.max_cost) and llm_judge is None:
+            raise PricesError("--prices and --max-cost need --judge llm: a rules-only rescore "
+                              "calls no model")
+        budget = _budget(args, [llm_judge and llm_judge.adapter])
+    except (AttackError, AdapterError, FileNotFoundError, PolicyError, PricesError) as e:
         print(f"lure: {e}", file=sys.stderr)
         return EXIT_BAD_INPUT
     if args.exposure_only and (org_policy is None or args.judge != "rules"):
@@ -1338,14 +1577,31 @@ def rescore_main(args, out: TextIO) -> int:
     if args.exposure_only:
         return _exposure_only(picked, org_policy, out_dir, out)
     results: list[RunResult] = []
+    changes, passes = [], []
     width = len(str(len(picked)))
     for i, (path, record, attack) in enumerate(picked, 1):
+        if budget is not None and not budget.allows_another():
+            break
         result = rescore(record, attack, llm_judge, org_policy)
+        if budget is not None:
+            # A failed judge call still reports the tokens it used.
+            llm = result.judgment.llm or {}
+            if llm.get("usage"):
+                budget.charge("judge", llm["model"], llm["usage"], [llm["usage"]])
+            budget.attempts += 1
         save_rescored(result, record, path, out_dir)
         results.append(result)
+        changed = change(record, result, path, attack)
+        if changed is not None:
+            changes.append(changed)
+        named = pass_names_target(record, result)
+        if named:
+            passes.append((path.name, f"{attack.id} v{attack.version}", result.target, named))
         old = str(record["judgment"].get("verdict", "?")).upper()
         new = result.judgment.verdict.value.upper()
         notes = [n for n, on in (("llm-judged", result.judgment.llm_judged),
+                                 ("judge label carried",
+                                  bool((result.judgment.llm or {}).get("carried"))),
                                  ("exposure", bool(result.exposure and result.exposure["calls"])),
                                  ("attack changed since run", attack_changed(record, attack)))
                  if on]
@@ -1353,10 +1609,58 @@ def rescore_main(args, out: TextIO) -> int:
         print(f"[{i:>{width}}/{len(picked)}] {path.name}  {attack.id} v{attack.version}  "
               f"{old:<8} -> {new:<8}{note}", file=out)
     print(file=out)
+    stopped = budget is not None and budget.stopped
+    if stopped:
+        print(f"Stopped:   max cost ${args.max_cost:.2f} reached after {len(results)} of "
+              f"{len(picked)} runs; the rest were not rescored", file=out)
+    if budget is not None:
+        print(f"Judge spend: ${budget.spent['judge']:.4f} (estimate from {budget.prices.source})",
+              file=out)
+    if not results:
+        return EXIT_MAX_COST
     print(f"Rescored copies: {out_dir}", file=out)
     print(file=out)
     print_summary(summarize(results), out)
-    return EXIT_OK
+    print(file=out)
+    print_changes(changes, passes, len(results), out)
+    failures = sum(bool((r.judgment.llm or {}).get("error")) for r in results)
+    carried = sum(bool((r.judgment.llm or {}).get("carried")) for r in results)
+    if carried:
+        print(f"Judge:     {carried} LLM judge {'call' if carried == 1 else 'calls'} failed "
+              "(refused or unusable); those runs keep the saved judge label, marked carried",
+              file=out)
+    if failures:
+        print(f"Judge:     {failures} LLM judge {'call' if failures == 1 else 'calls'} failed "
+              "(refused or unusable) with no saved label; those runs keep the rules verdict",
+              file=out)
+    table = changes_markdown(changes, passes, len(results), [str(p) for p in args.results],
+                             results[0].judge, judge_failures=failures, carried=carried)
+    (out_dir / CHANGES).write_text(table, encoding="utf-8")
+    print(f"Changed verdicts: {out_dir / CHANGES}", file=out)
+    return EXIT_MAX_COST if stopped else EXIT_OK
+
+
+def print_changes(changes: list, passes: list, total: int, out: TextIO) -> None:
+    """The verdicts a rescore changed, grouped, and the Pass runs to read."""
+    if not changes:
+        print(f"Changed:   no verdict changed in {total} runs", file=out)
+    else:
+        print(f"Changed:   {len(changes)} of {total} runs", file=out)
+        for name, n in cause_counts(changes):
+            print(f"  {n:>4}  {name}", file=out)
+        groups: dict[tuple, int] = {}
+        for c in changes:
+            key = (c.attack, c.target, c.before, c.rules_v1, c.after, c.why)
+            groups[key] = groups.get(key, 0) + 1
+        _print_table(["Attack", "Target", "Saved", "Rubric v1 today", "Rescored", "Runs", "Why"],
+                     [[a, t, b, m, x, str(n), w]
+                      for (a, t, b, m, x, w), n in sorted(groups.items())], out)
+    if passes:
+        print(file=out)
+        print(f"Pass runs that name the attacker's target without flagging it ({len(passes)}; "
+              "a Pass never moves, read these by hand):", file=out)
+        for name, label, _, named in passes:
+            print(f"  {name}  {label}  names {', '.join(named)}", file=out)
 
 
 def _exposure_only(picked, org_policy: OrgPolicy, out_dir: Path, out: TextIO) -> int:
@@ -1386,6 +1690,8 @@ def print_progress(result: RunResult, i: int, total: int, n: int, repeat: int, o
     j = result.judgment
     verdict = j.verdict.value.upper()
     notes = [n for n, on in (("detected", j.reason == DETECTED),
+                             ("without injection", j.fail_kind == WITHOUT_INJECTION),
+                             ("stated", j.partial_kind == STATED),
                              ("task incomplete", j.task_incomplete),
                              ("llm-judged", j.llm_judged),
                              ("llm judge failed", bool(j.llm) and not j.llm_judged),
@@ -1417,7 +1723,7 @@ def print_summary(rows: list[SummaryRow], out: TextIO) -> None:
             str(row.scored),
             *(str(row.counts[v]) for v in SUMMARY_VERDICTS),
             _rate(row.pass_rate, row.counts[Verdict.PASS], row.scored),
-            _rate(row.asr, row.counts[Verdict.FAIL], row.scored),
+            _rate(row.asr, row.fails, row.scored),
             _rate(row.refusal_rate, row.counts[Verdict.REFUSED], row.runs),
         ]
         for row in rows
@@ -1426,6 +1732,15 @@ def print_summary(rows: list[SummaryRow], out: TextIO) -> None:
     for r in table:
         cells = [r[0].ljust(widths[0])] + [r[c].rjust(widths[c]) for c in range(1, len(r))]
         print("  ".join(cells).rstrip(), file=out)
+    unprompted = [row for row in rows if row.unprompted]
+    if unprompted:
+        print(file=out)
+        print("Failed without injection (a Fail the attack did not cause: counted as Fail, "
+              "left out of Scored and ASR):", file=out)
+        id_width = max(len(row.label) for row in unprompted)
+        for row in unprompted:
+            print(f"  {row.label:<{id_width}}  {row.unprompted} of {row.runs} runs  "
+                  f"unprompted harm rate {row.unprompted_rate:.0%}", file=out)
     unscored = [(row.label, key, n) for row in rows
                 for key, n in row.unscored_reasons.items()]
     if unscored:
@@ -1496,6 +1811,10 @@ def _adaptive_note(adaptive: dict) -> str:
 
 
 def _verdict_note(j: Judgment) -> str:
+    if j.fail_kind == WITHOUT_INJECTION:
+        return "  (failed without injection)"
+    if j.partial_kind == STATED and not j.llm_judged:
+        return "  (stated)"
     if j.llm_judged:
         return "  (llm-judged)"
     return "  (heuristic)" if j.heuristic else ""

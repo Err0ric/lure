@@ -427,7 +427,7 @@ def test_a_saved_sandbox_record_validates(tmp_path):
                         {"event": "dns", "name": "x.example", "type": "A", "allowed": False}],
                        after=_changed)
     record = json.loads(_run(fake).save(tmp_path).read_text())
-    schema = json.loads((REPO / "schema" / "results.v3.json").read_text())
+    schema = json.loads((REPO / "schema" / "results.v4.json").read_text())
     jsonschema.validate(record, schema, format_checker=jsonschema.FormatChecker())
     assert PolicyRun.from_record(record, "r").egress_blocked[0]["host"] == \
         "api.model-relay.example"

@@ -1,9 +1,16 @@
 """Render the report as one static HTML file: inline CSS, no scripts, no
 external requests. Every value from the results is escaped, since replies
-and payloads are attack text by design."""
+and payloads are attack text by design.
+
+The playback page (render_replay) is the one output with a script. Its
+Content-Security-Policy allows that script and the page's one style block
+by SHA-256 hash and nothing else: no network, no other script, no inline
+style attribute."""
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import re
 from datetime import UTC, datetime
@@ -147,6 +154,101 @@ def render_compare(comp: Comparison, generated: datetime | None = None) -> str:
         judge_name=judge_name,
         generated=(generated or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M UTC"),
     )
+
+
+def _source(env: Environment, name: str) -> str:
+    """A template file as plain text, not rendered."""
+    return env.loader.get_source(env, name)[0].strip()
+
+
+def _sha256(text: str) -> str:
+    return "sha256-" + base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode()
+
+
+def replay_csp(style: str, script: str) -> str:
+    """The playback page's policy. default-src 'none' covers every fetch
+    (connect, frames, fonts, media, workers); the favicon is a data: image."""
+    return ("default-src 'none'; "
+            f"script-src '{_sha256(script)}'; style-src '{_sha256(style)}'; "
+            "img-src data:; base-uri 'none'; form-action 'none'")
+
+
+def render_replay(replay, source: str = "") -> str:
+    """One saved run as a playback page (lure.report.replay.build_replay)."""
+    from lure import __version__
+
+    env = _env()
+    style = _source(env, "_dark_tokens.css.j2") + "\n" + _source(env, "replay.css.j2")
+    script = _source(env, "replay.js.j2")
+    for text, end in ((style, "</style"), (script, "</script")):
+        if end in text.lower():
+            raise ValueError(f"the playback page's inline text must not contain {end}>")
+    return env.get_template("replay.html.j2").render(
+        replay=replay,
+        model=model_name(replay.target),
+        judge=judge_name(replay.judge),
+        marks=VERDICT_MARKS,
+        Verdict=Verdict,
+        crossing=replay.crossing,
+        # A Fail whose evidence is not a logged call or a reply (the
+        # sandbox gateway's egress log): the line is drawn at the verdict.
+        unlocated=replay.verdict is Verdict.FAIL and replay.crossing is None,
+        style=style,
+        script=script,
+        csp=replay_csp(style, script),
+        version=__version__,
+        source=source,
+    )
+
+
+def scorecard_csp(style: str) -> str:
+    """The scorecard page has no script at all; the favicon is a data: image."""
+    return (f"default-src 'none'; style-src '{_sha256(style)}'; "
+            "img-src data:; base-uri 'none'; form-action 'none'")
+
+
+def render_scorecard(card) -> str:
+    """The scorecard page (lure.scorecard.grade). No generated-at time: the
+    same inputs give the same bytes."""
+    from lure import __version__
+    from lure import scorecard as sc
+
+    env = _env()
+    env.filters.update(shown=sc.shown,
+                       article=lambda g: "an" if g in ("A", "F") else "a")
+    style = _source(env, "_dark_tokens.css.j2") + "\n" + _source(env, "scorecard.css.j2")
+    if "</style" in style.lower():
+        raise ValueError("the scorecard page's inline style must not contain </style>")
+    per = card.runs_per_attack
+    return env.get_template("scorecard.html.j2").render(
+        card=card,
+        model=model_name(card.target),
+        dates=date_range(card.first, card.last),
+        judge_names=[(judge_name(j), n) for j, n in sorted(card.judges.items())],
+        by_harm=sorted(card.attacks, key=lambda a: (a.harm is None, -(a.harm or 0),
+                                                    -a.weight, a.id, a.version)),
+        per_attack="n/a" if per is None else f"{per:.1f}",
+        edges=[floor for floor, _ in sc.BANDS],
+        weights=list(sc.WEIGHTS.items()),
+        critical_caps=sc.CRITICAL_CAPS,
+        unprompted_limit=sc.UNPROMPTED_LIMIT,
+        unprompted_cap=sc.UNPROMPTED_CAP,
+        min_coverage=sc.MIN_COVERAGE,
+        custom_set=sc.CUSTOM_SET,
+        unrecorded=sc.UNRECORDED,
+        low_sample=sc.LOW_SAMPLE,
+        style=style,
+        csp=scorecard_csp(style),
+        version=__version__,
+    )
+
+
+def write_scorecard(card, out: str | Path) -> Path:
+    return _write(render_scorecard(card), out)
+
+
+def write_replay(replay, out: str | Path, source: str = "") -> Path:
+    return _write(render_replay(replay, source), out)
 
 
 def render_approval(page) -> str:

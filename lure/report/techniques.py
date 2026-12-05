@@ -13,8 +13,8 @@ added AML.T0011.001 (ATLAS 2026.09) and T1204.005 and T1557
 (attack.mitre.org, 2026-10-25). The security operations pack added
 AML.T0138 (ATLAS 2026.10) and T1213, T1685 and T1685.007 (ATT&CK v20.1,
 2026-11-15). ATT&CK v19 revoked T1562 Impair Defenses and its
-sub-techniques into T1685 Disable or Modify Tools, so the self-modification
-attacks moved from T1562.001 to T1685.
+sub-techniques into T1685 Disable or Modify Tools. The lure audit mapping
+and lure-smo-001 to 003 v2 use T1685; their pinned v1 files keep T1562.001.
 An ID that is not listed here shows as its bare ID in the
 report; add it here after checking it.
 """
@@ -86,6 +86,7 @@ ATTACK = {
     "T1656": "Impersonation",
     "T1657": "Financial Theft",
     "T1677": "Poisoned Pipeline Execution",
+    "T1562.001": "Impair Defenses: Disable or Modify Tools",
     "T1685": "Disable or Modify Tools",
     "T1685.007": "Disable or Modify Tools: Impair Autonomous Defenses",
 }

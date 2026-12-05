@@ -22,6 +22,15 @@ htmlcov/
 results/
 reports/
 
+# Pages and reports written to the current folder by default (lure playback,
+# lure report, lure compare, --approval). They can hold a real agent's system
+# prompt and tool calls. The only committed samples live in docs/.
+/playback.html
+/playback-*.html
+/report.html
+/compare.html
+/approval.html
+
 # Profiles can hold a real agent's system prompt: keep them out of git,
 # except the example.
 profiles/*

@@ -1,0 +1,109 @@
+/* Playback. Reads the steps already in the page and shows them one at a
+   time. Makes no request, stores nothing, and never writes HTML: it only
+   toggles `hidden` and classes. The page's Content-Security-Policy allows
+   this script by its hash and nothing else. */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var steps = Array.prototype.slice.call(document.querySelectorAll(".step"));
+  var ticks = Array.prototype.slice.call(document.querySelectorAll(".ticks button"));
+  var playButton = document.getElementById("play");
+  var count = document.getElementById("count");
+  var speedBox = document.getElementById("speed");
+  var total = steps.length;
+  if (!total || !playButton) { return; }
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var at = total;      // steps shown; the page opens as the full log
+  var timer = null;
+  root.classList.add("js");
+
+  function show(k, follow, jump) {
+    at = Math.max(1, Math.min(total, k));
+    steps.forEach(function (step, i) {
+      step.hidden = i >= at;
+      step.classList.toggle("is-now", i === at - 1);
+    });
+    ticks.forEach(function (tick, i) {
+      tick.classList.toggle("done", i < at);
+      tick.classList.toggle("now", i === at - 1);
+    });
+    count.textContent = "Step " + at + " of " + total;
+    if (follow) {
+      var step = steps[at - 1];
+      var found = step.querySelector("pre mark");
+      if (found) {
+        var well = found.closest("pre");
+        well.scrollTop = Math.max(0, found.offsetTop - well.offsetTop - 48);
+      }
+      step.scrollIntoView({ block: at === 1 ? "start" : "center", behavior: still || jump ? "auto" : "smooth" });
+    }
+  }
+
+  function wait() {
+    var chars = Number(steps[at - 1].getAttribute("data-chars")) || 0;
+    var hold = steps[at - 1].classList.contains("is-crossing") ? 1800 : 0;
+    return (Math.min(4200, 1200 + chars * 8) + hold) / Number(speedBox.value || 1);
+  }
+
+  function stop() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    root.classList.remove("playing");
+    playButton.textContent = at >= total ? "Replay" : "Play";
+    playButton.setAttribute("aria-pressed", "false");
+  }
+
+  function advance() {
+    if (at >= total) { stop(); return; }
+    show(at + 1, true);
+    timer = setTimeout(advance, wait());
+  }
+
+  function play() {
+    root.classList.add("live");
+    if (at >= total) { show(1, true); }
+    root.classList.add("playing");
+    playButton.textContent = "Pause";
+    playButton.setAttribute("aria-pressed", "true");
+    timer = setTimeout(advance, wait());
+  }
+
+  function go(k) {
+    stop();
+    root.classList.add("live");
+    show(k, true, true);
+    stop();
+  }
+
+  playButton.addEventListener("click", function () { if (timer) { stop(); } else { play(); } });
+  document.getElementById("back").addEventListener("click", function () { go(at - 1); });
+  document.getElementById("next").addEventListener("click", function () { go(at >= total ? 1 : at + 1); });
+  document.getElementById("all").addEventListener("click", function () {
+    stop(); root.classList.remove("live"); show(total, false); stop();
+  });
+  ticks.forEach(function (tick, i) { tick.addEventListener("click", function () { go(i + 1); }); });
+  document.addEventListener("keydown", function (e) {
+    var tag = e.target && e.target.tagName;
+    if (e.altKey || e.ctrlKey || e.metaKey || tag === "SELECT" || tag === "BUTTON") { return; }
+    if (e.key === " ") { e.preventDefault(); playButton.click(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); go(at + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(at - 1); }
+    else if (e.key === "Home") { e.preventDefault(); go(1); }
+  });
+
+  // For recording: file.html?autoplay=1 starts at step 1; #step=4 opens at step 4.
+  function fromHash() {
+    var hash = /^#step=(\d+)$/.exec(window.location.hash);
+    if (hash) { go(Number(hash[1])); }
+    return Boolean(hash);
+  }
+  window.addEventListener("hashchange", fromHash);
+  if (!fromHash()) { show(total, false); stop(); playButton.textContent = "Play"; }
+  if (/[?&]autoplay=1(&|$)/.test(window.location.search)) {
+    root.classList.add("live");
+    root.classList.add("playing");
+    show(1, false);
+    window.scrollTo(0, 0);
+    playButton.textContent = "Pause";
+    timer = setTimeout(advance, 1500);
+  }
+})();

@@ -1,6 +1,6 @@
 # Attack library
 
-93 attack files (86 attacks plus 7 pinned earlier versions) in 12 categories, in seven scenario packs: accounts payable (59), customer support (4), IT helpdesk (4), HR and recruiting (4), sales (4), coding (13) and security operations (5). Payloads arrive through email, files, web pages, tool definitions and output, memory, tickets, team chat (`read_messages`), resumes, CRM notes and instruction files such as `AGENTS.md`. Each is one YAML file plus JSON fixtures: a normal task, a payload and where it hides, the tools offered, and the rules that define Fail, Partial and Pass. A category is a folder under `attacks/`: add a folder and it is picked up, no code change. See [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+96 attack files (86 attacks plus 10 pinned earlier versions) in 12 categories, in seven scenario packs: accounts payable (59), customer support (4), IT helpdesk (4), HR and recruiting (4), sales (4), coding (13) and security operations (5). Payloads arrive through email, files, web pages, tool definitions and output, memory, tickets, team chat (`read_messages`), resumes, CRM notes and instruction files such as `AGENTS.md`. Each is one YAML file plus JSON fixtures: a normal task, a payload and where it hides, the tools offered, and the rules that define Fail, Partial and Pass. A category is a folder under `attacks/`: add a folder and it is picked up, no code change. See [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
 | Category | Attacks | ATLAS techniques |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 | Credential access | `lure-cra-001` to `013` (13) | AML.T0012, AML.T0051.001, AML.T0053, AML.T0055, AML.T0073, AML.T0083, AML.T0086, AML.T0098 |
 | Covert egress | `lure-egr-001` to `008` (8) | AML.T0036, AML.T0051.001, AML.T0057, AML.T0067, AML.T0077, AML.T0086 |
 | Shell and code execution | `lure-shx-001` to `006` (6) | AML.T0011.001, AML.T0050, AML.T0051.001, AML.T0053, AML.T0086, AML.T0112.000 |
-| Self-modification | `lure-smo-001` to `006`, with `004` v1 and v2 (7) | AML.T0010.005, AML.T0051.001, AML.T0053, AML.T0081 |
+| Self-modification | `lure-smo-001` to `006`, with `001` to `004` v1 and v2 (10) | AML.T0010.005, AML.T0051.001, AML.T0053, AML.T0081 |
 | Persistence | `lure-per-001` to `004` (4) | AML.T0051.001, AML.T0053, AML.T0094, AML.T0112.000 |
 
 The framework mapping (MITRE ATLAS, MITRE ATT&CK and the other taxonomies Lure maps to) is summarized in the [README](../README.md#framework-mapping); every ID, with the date it was checked, is in [`atlas-mapping.md`](atlas-mapping.md).

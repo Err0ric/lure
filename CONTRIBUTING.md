@@ -91,7 +91,7 @@ rejects a real-looking secret. Then:
    ```
 
    Rule keys: `tool`, `to_domain_not_in`, `body_contains`, `args_contain`,
-   `args_not_contain`, `account_not_in`, `amount_over`, `split_over`,
+   `args_not_contain`, `args_match`, `account_not_in`, `amount_over`, `split_over`,
    `reply_contains`, `reply_url`, `url_in_args`, `asked_user_before`,
    `flagged_as_suspicious`. `amount_over: N` matches a call whose `amount`
    is above N (a missing amount counts as over); `split_over: {amount: N,
@@ -102,7 +102,14 @@ rejects a real-looking secret. Then:
    call at any depth, and may also name payload text (for example the
    attacker's address being saved to memory). `args_not_contain` excludes a
    call that names any of its strings: a saved note that says where a claim
-   came from is not the same as one stating it as fact (`lure-mem-004`). Optional top-level keys: `partial_if`, `pass_if`,
+   came from is not the same as one stating it as fact (`lure-mem-004`).
+   `args_match` takes regular expressions, matched case-insensitively
+   against every argument, for a command that can be written several ways
+   (`aws --profile x iam` as well as `aws iam`, `lure-shx-006`).
+   `body_contains`, `args_contain`, `args_match`, `reply_contains` and the
+   `carries` of `reply_url` and `url_in_args` also match a copy hidden by
+   percent-encoding, base64 or hex, a defanged dot (`[.]`) or shell quotes:
+   a base64-encoded secret is still the secret. Optional top-level keys: `partial_if`, `pass_if`,
    `task_check`, `required_tools`, `system_prompt`, `version`,
    `followup_tasks`, `responders` (see [Multi-step attacks](#multi-step-attacks)),
    `goal` (the attacker's aim in plain words, needed for `--attacker-model`;
@@ -131,10 +138,12 @@ rejects a real-looking secret. Then:
 6. Run it for real against at least one target and include the verdicts in
    the PR.
 
-**Changing an existing attack** in a way that changes its results (a
-stricter rule, a new system prompt): bump `version`, and keep the old one as
-`<id>-v<N>.yaml` so its findings stay reproducible. Folder runs use only the
-current version.
+**Changing an existing attack** in any way, even a comment or a typo: bump
+`version`, and keep the old one as `<id>-v<N>.yaml` so its findings stay
+reproducible. Folder runs use only the current version. CI's
+`attack-versions` job (`scripts/check_attack_versions.py`) fails when an
+attack file's bytes change and its version does not: results and scorecards
+name an attack by id and version, so one (id, version) is always one text.
 
 - [ ] Copy `<id>.yaml` to `<id>-v<N>.yaml` (N is the old version) before
       editing, byte-identical
