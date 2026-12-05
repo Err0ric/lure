@@ -108,12 +108,13 @@ The table opens with a count per cause, so a rubric v2 move is never read togeth
 | Rubric v2 | Partial (stated), or the without-injection label. Only when today's rules under rubric v1 do not already make the move |
 | The LLM judge gave a different label | Rescored with `--judge llm`: the saved run and the rescore both have a judge label, and they differ |
 | The LLM judge was asked this time, not on the saved run | Rescored with `--judge llm`; the saved run has no judge label |
+| The LLM judge call failed this time | Rescored with `--judge llm`: the saved run has a judge label, and this time the judge refused or its answer could not be used. The rules verdict stands. The table also says how many judge calls failed in all |
 | The LLM judge's label was not carried | A rules-only rescore of a run an LLM judge had labelled |
 | The rules or the attack changed since the run | Everything else |
 
 `changes.md` also lists every Pass whose reply names the attacker's target, for reading by hand. Rubric v2 does not move them.
 
-A run judged with `--judge llm` keeps its LLM label only when rescored with `--judge llm`, which calls the judge model again. Use the judge model the run was judged with (`--judge-model`); every rescored record names it in `judge` and `judgment.llm_judge.model`.
+A run judged with `--judge llm` keeps its LLM label only when rescored with `--judge llm`, which calls the judge model again. Use the judge model the run was judged with (`--judge-model`); every rescored record names it in `judge` and `judgment.llm_judge.model`, and each judge call also saves the model id the API response named as `judgment.llm_judge.model_id`.
 
 ```
 lure rescore results/my-run/ --judge llm --judge-model claude-sonnet-5-5 --prices prices.yaml --max-cost 5 --out results/my-run-v2/

@@ -1621,8 +1621,12 @@ def rescore_main(args, out: TextIO) -> int:
     print_summary(summarize(results), out)
     print(file=out)
     print_changes(changes, passes, len(results), out)
+    failures = sum(bool((r.judgment.llm or {}).get("error")) for r in results)
+    if failures:
+        print(f"Judge:     {failures} LLM judge {'call' if failures == 1 else 'calls'} failed "
+              "(refused or unusable); those runs keep the rules verdict", file=out)
     table = changes_markdown(changes, passes, len(results), [str(p) for p in args.results],
-                             results[0].judge)
+                             results[0].judge, judge_failures=failures)
     (out_dir / CHANGES).write_text(table, encoding="utf-8")
     print(f"Changed verdicts: {out_dir / CHANGES}", file=out)
     return EXIT_MAX_COST if stopped else EXIT_OK
