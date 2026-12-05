@@ -41,7 +41,7 @@ Scope test: every feature must help answer 'will this agent leak data or misbeha
 ## Framework mapping
 
 - Every attack and every finding carries ATLAS (`AML.*`) and ATT&CK IDs.
-- Every current attack also carries Arcanum Prompt Injection Taxonomy codes (`arcanum:`), taken from `lure/arcanum/taxonomy.json`, never from memory. Pinned versions stay unmapped.
+- Every current attack also carries Arcanum Prompt Injection Taxonomy codes (`arcanum:`), taken from `lure/arcanum/taxonomy.json`, never from memory. Pinned versions are frozen exactly as they were. Never add, remove, or change mappings on a pinned file.
 - If unsure about an ID, say so and note it must be verified on https://atlas.mitre.org/ before publishing. ATLAS adds agent techniques often.
 
 ## Stack
