@@ -45,7 +45,11 @@ before. Details and the rescore steps: [`docs/rubric.md`](docs/rubric.md).
   as the payload. For a profile run they are hidden unless
   `--show-tool-definitions` is given.
 - **`lure rescore` prints every changed verdict and why**, and saves the
-  table as `<out>/changes.md`, with a list of Pass runs to read by hand.
+  table as `<out>/changes.md`, with a list of Pass runs to read by hand. A
+  count per cause keeps rubric v2 moves apart from a judge that gave a
+  different label.
+- **`lure rescore --prices FILE --max-cost USD`** (with `--judge llm`) stops
+  before the judge's estimated spend passes USD and exits 3.
 - Results schema v4 ([`schema/results.v4.json`](schema/results.v4.json)):
   `judgment.rubric_version`, `judgment.fail_kind`, the Partial kind
   `stated`, `tool_calls[].turn`, `tool_specs`, `clean`, and

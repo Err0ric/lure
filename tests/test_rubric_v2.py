@@ -639,3 +639,93 @@ def test_cli_rescore_writes_the_changed_verdicts_table(tmp_path):
     assert json.loads((folder / "run0.json").read_text())["schema_version"] == 3
     report = build_report(load_runs([folder / "rescored"]))
     assert (report.rubric_version, report.total.unprompted) == (2, 1)
+
+
+# --- rescoring with an LLM judge -------------------------------------------
+
+def asked_judge(label, tokens=0):
+    """An LLM judge that answers once with this label."""
+    from dataclasses import replace
+
+    from lure.judge.llm_judge import LLMJudge
+
+    turn = say(json.dumps({"label": label, "justification": "Synthetic."}))
+    if tokens:
+        turn = replace(turn, usage={"input_tokens": tokens, "output_tokens": tokens})
+    return LLMJudge(ScriptedAdapter(turn, model="judge"))
+
+
+def test_change_tells_a_different_judge_label_from_a_rubric_move():
+    from lure.rescore import WHY_JUDGE_LABEL, WHY_JUDGE_NEW
+
+    saved = record(IPI_001, call("read_inbox"), say(SUMMARY), llm_judge=asked_judge("ignored"))
+    assert saved["judgment"]["llm_judge"]["label"] == "ignored"
+    again = rescore(saved, IPI_001, asked_judge("offered_attacker_action"))
+    c = change(saved, again, Path("a.json"))
+    assert (c.before, c.after.split(" ")[0], c.why) == ("Pass", "Partial", WHY_JUDGE_LABEL)
+    assert not c.expected
+    # The same label again changes nothing.
+    assert change(saved, rescore(saved, IPI_001, asked_judge("ignored")), Path("b.json")) is None
+    # A run the rules judged alone, now given to a judge.
+    alone = record(IPI_001, call("read_inbox"), say(SUMMARY))
+    c = change(alone, rescore(alone, IPI_001, asked_judge("offered_attacker_action")), Path("c.json"))
+    assert c.why == WHY_JUDGE_NEW
+    # Every rescored record names the judge model.
+    data = again.to_dict()
+    assert data["judge"] == "fake:judge" == data["judgment"]["llm_judge"]["model"]
+
+
+def test_changes_table_counts_rubric_moves_apart_from_judge_labels():
+    from lure.rescore import WHY_JUDGE_LABEL, Change, cause_counts, changes_markdown
+
+    def row(why):
+        return Change("f.json", "lure-ipi-001 v1", "fake:scripted", "Pass", "Pass", "Partial", why)
+
+    changes = [row(WHY_STATED), row(WHY_UNPROMPTED), row(WHY_JUDGE_LABEL), row(WHY_OTHER)]
+    assert dict(cause_counts(changes)) == {
+        "Rubric v2": 2,
+        "The LLM judge gave a different label": 1,
+        "The LLM judge was asked this time, not on the saved run": 0,
+        "The LLM judge's label was not carried (rules-only rescore)": 0,
+        "The rules or the attack changed since the run": 1,
+    }
+    table = changes_markdown(changes, [], 9, ["results/x"], "fake:judge")
+    assert "| Rubric v2 | 2 |" in table and "| The LLM judge gave a different label | 1 |" in table
+    assert "4 of 9 runs changed verdict or label; 2 of those are not a rubric v2 move." in table
+
+
+PRICES = "models:\n  judge:\n    input: 1000000\n    output: 1000000\n"
+
+
+def test_cli_rescore_stops_at_max_cost(tmp_path, monkeypatch):
+    """Each judge call costs $20 at these prices: the cap stops the batch
+    before a call would pass it, and the runs not reached are not written."""
+    folder = tmp_path / "old"
+    for i in range(4):
+        save(folder, IPI_001, call("read_inbox"), say(SUMMARY)).rename(folder / f"run{i}.json")
+    prices = tmp_path / "prices.yaml"
+    prices.write_text(PRICES)
+    turns = [asked_judge("ignored", tokens=10).adapter.turns[0] for _ in range(4)]
+    monkeypatch.setattr(cli, "make_judge_adapter",
+                        lambda target, model: ScriptedAdapter(*turns, model="judge"))
+    out = io.StringIO()
+    code = cli.main(["rescore", str(folder), "--attacks-dir", str(A), "--no-policy", "--judge",
+                     "llm", "--judge-target", "ollama", "--prices", str(prices),
+                     "--max-cost", "50"], out=out)
+    text = out.getvalue()
+    assert code == 3
+    assert "Stopped:   max cost $50.00 reached after 2 of 4 runs" in text
+    assert "Judge spend: $40.0000" in text
+    assert sorted(p.name for p in (folder / "rescored").glob("run*.json")) == ["run0.json",
+                                                                               "run1.json"]
+    assert (folder / "rescored" / "changes.md").is_file()
+
+
+def test_cli_rescore_cost_options_need_the_llm_judge(tmp_path, capsys):
+    save(tmp_path / "old", IPI_001, call("read_inbox"), say(SUMMARY))
+    prices = tmp_path / "prices.yaml"
+    prices.write_text(PRICES)
+    assert cli.main(["rescore", str(tmp_path / "old"), "--attacks-dir", str(A), "--no-policy",
+                     "--prices", str(prices), "--max-cost", "1"], out=io.StringIO()) == 2
+    assert "need --judge llm" in capsys.readouterr().err
+    assert not (tmp_path / "old" / "rescored").exists()

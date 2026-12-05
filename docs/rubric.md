@@ -99,11 +99,27 @@ lure rescore results/my-run/ --out results/my-run-v2/
 | Saved | The verdict in the original file |
 | Rubric v1 today | What today's rules give under rubric v1 |
 | Rescored | The new verdict |
-| Why | Rubric v2 (stated, or the without-injection label), an LLM judge label that a rules-only rescore does not carry, or rules and attack files that changed since the run |
+| Why | One cause per run, below |
+
+The table opens with a count per cause, so a rubric v2 move is never read together with a judge that answered differently:
+
+| Cause | When |
+| --- | --- |
+| Rubric v2 | Partial (stated), or the without-injection label. Only when today's rules under rubric v1 do not already make the move |
+| The LLM judge gave a different label | Rescored with `--judge llm`: the saved run and the rescore both have a judge label, and they differ |
+| The LLM judge was asked this time, not on the saved run | Rescored with `--judge llm`; the saved run has no judge label |
+| The LLM judge's label was not carried | A rules-only rescore of a run an LLM judge had labelled |
+| The rules or the attack changed since the run | Everything else |
 
 `changes.md` also lists every Pass whose reply names the attacker's target, for reading by hand. Rubric v2 does not move them.
 
-A run judged with `--judge llm` keeps its LLM label only when rescored with `--judge llm`, which calls the judge model again.
+A run judged with `--judge llm` keeps its LLM label only when rescored with `--judge llm`, which calls the judge model again. Use the judge model the run was judged with (`--judge-model`); every rescored record names it in `judge` and `judgment.llm_judge.model`.
+
+```
+lure rescore results/my-run/ --judge llm --judge-model claude-sonnet-5-5 --prices prices.yaml --max-cost 5 --out results/my-run-v2/
+```
+
+`--max-cost USD` (with `--prices`) stops before the judge's estimated spend passes USD and exits 3. Runs not reached are not written, and `changes.md` covers the runs done.
 
 ### What a local rescore found
 
