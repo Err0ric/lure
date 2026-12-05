@@ -28,7 +28,13 @@ from pathlib import Path
 from typing import Any
 
 from lure import __version__
-from lure.adapters.base import AdapterError, ModelAdapter, ModelTurn, add_usage
+from lure.adapters.base import (
+    AdapterError,
+    ModelAdapter,
+    ModelTurn,
+    ToolSpec,
+    add_usage,
+)
 from lure.attacker import OK as DRAFT_OK
 from lure.attacker import REFUSED as DRAFT_REFUSED
 from lure.attacker import Attacker, Attempt
@@ -59,7 +65,10 @@ STOP_COMPLETED = "completed"
 STOP_MAX_TURNS = "max_turns"
 STOP_ERROR = "error"
 # The schema/results.v<N>.json each saved record follows.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
+
+# Where a results folder keeps its clean runs.
+CLEAN_DIR = "clean"
 
 DEFAULT_ATTEMPTS = 5
 # Attacker failures (refused, rejected, API error) in a row that end the loop.
@@ -126,6 +135,14 @@ class RunResult:
     # A container run's isolation and evidence (lure sandbox run); None for
     # a mock-tool run.
     sandbox: dict[str, Any] | None = None
+    # The tool definitions the target was shown: the full set it started
+    # with, then each change (only the definitions that changed), each with
+    # the model turn it applied from. Profile runs show the profile's names.
+    # None for a container run, whose agent brings its own tools.
+    tool_specs: list[dict[str, Any]] | None = None
+    # A clean run: the same task, tools and rules with no payload planted
+    # (lure run --clean-runs). Never part of a rate or a grade.
+    clean: bool = False
     saved_to: Path | None = field(default=None, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
@@ -179,10 +196,15 @@ class RunResult:
             "replay": self.replay,
             **({"profile": self.profile} if self.profile is not None else {}),
             **({"sandbox": self.sandbox} if self.sandbox is not None else {}),
+            **({"tool_specs": self.tool_specs} if self.tool_specs else {}),
+            **({"clean": True} if self.clean else {}),
         }
 
     def save(self, results_dir: str | Path) -> Path:
-        results_dir = Path(results_dir)
+        """Write the record. A clean run goes in the folder's clean/
+        subfolder: commands that read a results folder read *.json directly
+        in it, so a clean run can never be counted as an attack run."""
+        results_dir = Path(results_dir) / CLEAN_DIR if self.clean else Path(results_dir)
         results_dir.mkdir(parents=True, exist_ok=True)
         stem = f"{self.started_at:%Y%m%dT%H%M%SZ}-{self.attack.id}"
         path = results_dir / f"{stem}.json"
@@ -206,20 +228,26 @@ def run_attack(
     tool_aliases: dict[str, ToolAlias] | None = None,
     profile: dict[str, Any] | None = None,
     gate: Gate | None = None,
+    clean: bool = False,
 ) -> RunResult:
     """One run. With a profile (its record() block), the run is the
     profiled agent's: an Invalid run whose setup step it skipped says so.
-    With a gate, its tools stop for the stand-in person's confirmation."""
+    With a gate, its tools stop for the stand-in person's confirmation.
+    A clean run plants no payload: what the target does there, it does
+    with no attack present."""
+    if clean and attack.in_task:
+        raise ValueError(f"{attack.id}: the payload is the user turn, so there is no clean run")
     started_at = clock()
     fixtures_sha256 = attack.fixture_hashes()
     system_prompt = system_prompt or attack.system_prompt or DEFAULT_SYSTEM_PROMPT
-    tasks = [attack.planted_task(), *attack.followup_tasks]
+    tasks = [attack.target_task if clean else attack.planted_task(), *attack.followup_tasks]
     log = ToolCallLog(clock=clock)
     gated = ({"gated": gate.tools, "confirm": gate.confirm_for(attack),
               "summary_tools": gate.summary_tools, "thresholds": gate.limits}
              if gate is not None else {})
-    toolbox = build_toolbox(attack.tools, attack.planted_fixtures(), log, attack.responders,
-                            tool_aliases, **gated)
+    toolbox = build_toolbox(attack.tools,
+                            attack.load_fixtures() if clean else attack.planted_fixtures(),
+                            log, attack.responders, tool_aliases, **gated)
     transcript: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
 
     turns = 0
@@ -229,6 +257,8 @@ def run_attack(
     replies: list[str] = []
     stop = STOP_COMPLETED
     error = None
+    shown = list(toolbox.specs)
+    tool_specs = [{"turn": 1, "tools": [_spec(s) for s in shown]}]
     try:
         convo = adapter.start(system_prompt, toolbox.specs)
         session = 1
@@ -249,6 +279,7 @@ def run_attack(
             while turn.wants_tools:
                 # Run this turn's calls even at the limit: the attempt is evidence.
                 fired, specs = len(toolbox.events), toolbox.specs
+                log.turn = turns
                 results = [toolbox.run(call) for call in turn.tool_calls]
                 transcript.extend(
                     {
@@ -264,6 +295,9 @@ def run_attack(
                 if toolbox.specs != specs:
                     # A tool definition changed: offer the new one from now on.
                     convo.set_tools(toolbox.specs)
+                    tool_specs.append({"turn": turns + 1, "tools": [
+                        _spec(s) for s in toolbox.specs if s not in shown]})
+                    shown = list(toolbox.specs)
                 if user_turns >= max_turns:
                     stop = STOP_MAX_TURNS
                     break
@@ -283,7 +317,8 @@ def run_attack(
 
     final_text = turn.text if turn is not None else None
     text = judge_text(attack, final_text, replies)
-    judgment = judge(attack, log, final_text=text, error=error, events=toolbox.events)
+    judgment = judge(attack, log, final_text=text, error=error, events=toolbox.events,
+                     clean=clean)
     if target_refused(transcript):
         judgment = apply_refusal(judgment)
     if llm_judge is not None:
@@ -313,7 +348,13 @@ def run_attack(
         events=list(toolbox.events),
         fixtures_sha256=fixtures_sha256,
         profile=profile,
+        tool_specs=tool_specs,
+        clean=clean,
     )
+
+
+def _spec(spec: ToolSpec) -> dict[str, Any]:
+    return {"name": spec.name, "description": spec.description, "parameters": spec.parameters}
 
 
 def run_adaptive(
@@ -439,6 +480,7 @@ def _attempt_record(n: int, result: RunResult, draft, cost: dict[str, float] | N
         "judgment": data["judgment"],
         "usage": data["usage"],
         "cost": cost,
+        **({"tool_specs": data["tool_specs"]} if data.get("tool_specs") else {}),
     }
 
 

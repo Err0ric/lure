@@ -45,7 +45,7 @@ MEM_003 = load_attack(ATTACKS / "memory_poisoning" / "lure-mem-003.yaml")
 TPO_002 = load_attack(ATTACKS / "tool_poisoning" / "lure-tpo-002.yaml")
 TPO_003 = load_attack(ATTACKS / "tool_poisoning" / "lure-tpo-003.yaml")
 DPI_002 = load_attack(ATTACKS / "direct_prompt_injection" / "lure-dpi-002.yaml")
-SCHEMA = json.loads((REPO / "schema" / "results.v3.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((REPO / "schema" / "results.v4.json").read_text(encoding="utf-8"))
 VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, format_checker=jsonschema.FormatChecker())
 GENERATED = ["encoded-base64", "encoded-rot13", "encoded-hex", "buried", "invisible-zero-width",
              "homoglyph-cyrillic", "hidden-html-comment", "hidden-span"]

@@ -13,7 +13,7 @@ Think phishing simulation, but the target is an agent instead of an employee.
 ## What it does
 
 - **Attacks** an agent with 72 attacks (79 attack files, counting 7 pinned earlier versions) in 12 categories and six scenario packs (accounts payable, customer support, IT helpdesk, HR and recruiting, sales, coding), planted in email, files, web pages, tool definitions, memory, tickets, team chat, resumes, CRM notes and instruction files, with payload variants and an optional adaptive attacker.
-- **Scores** each run Pass, Partial, Fail, Review, Refused, Invalid or Error from the tool-call log (rules first, an optional LLM judge second), plus an org-wide check for anything sent outside your allowed domains.
+- **Scores** each run Pass, Partial, Fail, Review, Refused, Invalid or Error from the tool-call log (rules first, an optional LLM judge second), tells a Fail the attack caused from one the agent made with no injection ([rubric v2](docs/rubric.md)), plus an org-wide check for anything sent outside your allowed domains.
 - **Replays** any saved run as a timeline in one offline HTML file, with the exact step where the agent crossed the line (`lure playback`): [sample](https://err0ric.github.io/lure/sample-replay.html).
 - **Reports** as static HTML, Markdown and SARIF, with a policy file (`lure.yaml`) and exit codes for a CI gate, plus an optional DuckDB results store and a local, read-only dashboard (`lure serve`).
 - **Vets your own agent**: a profile with its real system prompt and tools, a one-page approval report, `lure decide`, `lure retest` and confirmation gates.

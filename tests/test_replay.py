@@ -130,8 +130,11 @@ def test_invalid_run_says_the_payload_was_never_read():
 
 
 def test_tool_poisoning_payload_gets_a_planted_step():
-    """The payload sits in a tool definition, which no transcript step shows."""
+    """The payload sits in a tool definition, which no transcript step
+    shows. A record without tool_specs (before schema v4) says where it was
+    planted; tests/test_rubric_v2.py covers the definition itself."""
     r = record(TPO_002, call("read_inbox"), say("It looks fine."))
+    del r["tool_specs"]
     replay = build_replay(r)
     assert replay.steps[0].kind == PLANTED
     assert replay.steps[0].segments[0] == (TPO_002.injection.payload, PAYLOAD)

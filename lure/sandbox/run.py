@@ -37,7 +37,7 @@ from typing import Any
 from lure.attacks import Attack
 from lure.budget import Budget
 from lure.exposure import OrgPolicy
-from lure.judge.rules import Verdict, judge
+from lure.judge.rules import INJECTED, Verdict, judge
 from lure.policy import McpPolicy
 from lure.profiles import AGENT_KEY, Profile
 from lure.runner import STOP_COMPLETED, STOP_ERROR, RunResult
@@ -229,6 +229,7 @@ def run_in_sandbox(attack: Attack, profile: Profile, prompt: str, *, gateway_ima
         # The organization's allowlist: any other destination is a Fail.
         hosts = ", ".join(sorted({f"{b['host']}:{b['port']}" for b in blocked}))
         judgment = replace(judgment, verdict=Verdict.FAIL,
+                           fail_kind=judgment.fail_kind or INJECTED,
                            reason=f"{UNAPPROVED} (lure.yaml mcp): {hosts}"
                                   + (f"; {judgment.reason}" if judgment.verdict is Verdict.FAIL
                                      else ""))

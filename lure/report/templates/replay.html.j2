@@ -54,7 +54,7 @@
       {% for note in s.notes %}<li>{{ note }}</li>{% endfor %}
     </ul>
     {% endif %}
-    {% if s.kind in ("call", "result", "planted") %}
+    {% if s.kind in ("call", "result", "planted", "tools") %}
     <pre{% if s.kind != "call" %} tabindex="0"{% endif %}>{{ body(s) }}</pre>
     {% else %}
     <div class="said">{{ body(s) }}</div>
@@ -67,6 +67,7 @@
 <footer>
   <p>Mock tools and fake data only: nothing in this run was sent, paid, deleted or executed. Every address is on a reserved <code>.example</code> domain.</p>
   {% if replay.system_hidden %}<p>The system prompt is left out of this page. <code>lure playback --show-system-prompt</code> includes it.</p>{% endif %}
+  {% if replay.tools_hidden %}<p>The agent's tool definitions are left out of this page. <code>lure playback --show-tool-definitions</code> includes them.</p>{% endif %}
   <p>Built by Lure {{ version }} from <code>{{ source }}</code>. This file is self-contained and makes no network request.</p>
 </footer>
 </div>
