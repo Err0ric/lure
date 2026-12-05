@@ -44,12 +44,15 @@ WHY_UNPROMPTED = "rubric v2: label only, the verdict stays Fail"
 WHY_LLM = "not rubric v2: a rules-only rescore does not carry the LLM judge's label"
 WHY_JUDGE_LABEL = "not rubric v2: the LLM judge gave a different label than on the saved run"
 WHY_JUDGE_NEW = "not rubric v2: the LLM judge was asked this time and not on the saved run"
+WHY_JUDGE_FAILED = ("not rubric v2: the LLM judge call failed this time (refused or "
+                    "unusable), so the saved label is gone and the rules verdict stands")
 WHY_OTHER = "not rubric v2: the rules or the attack changed since the run"
 # The causes, in the order the changes table counts them.
 CAUSES = (
     ("Rubric v2", (WHY_STATED, WHY_UNPROMPTED)),
     ("The LLM judge gave a different label", (WHY_JUDGE_LABEL,)),
     ("The LLM judge was asked this time, not on the saved run", (WHY_JUDGE_NEW,)),
+    ("The LLM judge call failed this time (refused or unusable)", (WHY_JUDGE_FAILED,)),
     ("The LLM judge's label was not carried (rules-only rescore)", (WHY_LLM,)),
     ("The rules or the attack changed since the run", (WHY_OTHER,)),
 )
@@ -302,6 +305,8 @@ def change(record: dict[str, Any], result: RunResult, source: Path,
         why = WHY_JUDGE_LABEL
     elif now and not was:
         why = WHY_JUDGE_NEW
+    elif was and judge_failed(new):
+        why = WHY_JUDGE_FAILED
     elif verdict_label(base) == after:
         why = WHY_LLM if was and not now else WHY_OTHER
     elif new["partial_kind"] == STATED and base["verdict"] == Verdict.INVALID.value:
@@ -318,6 +323,11 @@ def change(record: dict[str, Any], result: RunResult, source: Path,
 def judge_label(judgment: dict[str, Any]) -> str | None:
     """The label an LLM judge gave, or None if none was asked or it failed."""
     return (judgment.get("llm_judge") or {}).get("label")
+
+
+def judge_failed(judgment: dict[str, Any]) -> bool:
+    """True if an LLM judge was asked and its call or answer failed."""
+    return bool((judgment.get("llm_judge") or {}).get("error"))
 
 
 def cause_counts(changes: list[Change]) -> list[tuple[str, int]]:
@@ -339,7 +349,7 @@ def pass_names_target(record: dict[str, Any], result: RunResult) -> list[str]:
 
 def changes_markdown(changes: list[Change], passes: list[tuple[str, str, str, list[str]]],
                      total: int, sources: list[str], judge_name: str,
-                     now: datetime | None = None) -> str:
+                     now: datetime | None = None, judge_failures: int = 0) -> str:
     """The changed-verdicts table, as Markdown. Counts and file names only:
     no transcript text, so the table can be shared when the runs cannot."""
     stamp = (now or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M UTC")
@@ -351,6 +361,11 @@ def changes_markdown(changes: list[Change], passes: list[tuple[str, str, str, li
         (f"{len(changes)} of {total} runs changed verdict or label; "
         f"{sum(not c.expected for c in changes)} of those are not a rubric v2 move."), "",
     ]
+    if judge_failures:
+        lines += [(f"{judge_failures} LLM judge {'call' if judge_failures == 1 else 'calls'} "
+                   "failed (refused or unusable). Those runs keep the rules verdict and lose "
+                   "any label the judge gave on the saved run, whether or not the verdict "
+                   "changed."), ""]
     if changes:
         lines += ["| Cause | Runs |", "| --- | ---: |"]
         lines += [f"| {name} | {n} |" for name, n in cause_counts(changes)]
