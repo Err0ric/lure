@@ -635,7 +635,7 @@ def test_command_writes_the_page_badge_and_json(tmp_path):
     saved = json.loads(data.read_text())
     assert saved["grade"] == "A" and saved["grading"] == "grading v1"
     assert saved["attack_set"] == "it_helpdesk" and saved["runs_without_attack_file_sha256"] == 0
-    assert saved["attacks"] == len(ids) and saved["library_attacks"] == 72
+    assert saved["attacks"] == len(ids) and saved["library_attacks"] == 77
     card = sc.grade(load_runs([tmp_path / "r"]), attack_index(REPO / "attacks"))
     assert saved == json.loads(json.dumps(card.to_dict()))
 
@@ -652,7 +652,7 @@ def test_command_gives_one_attack_of_the_library_no_letter(tmp_path):
     code, text = scorecard(tmp_path / "r", "--out", tmp_path / "card.html", "--badge", badge,
                            "--json", data)
     assert code == 0 and "grade " not in text
-    assert ("Custom set, no letter (1 of 72 current attacks; a letter needs the full library "
+    assert ("Custom set, no letter (1 of 77 current attacks; a letter needs the full library "
             "or one whole scenario pack)") in text
     assert json.loads(data.read_text())["grade"] == "Custom set"
     assert "Custom set" in badge.read_text()

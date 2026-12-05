@@ -123,7 +123,7 @@ You should see: `Changed:   no verdict changed in 1 runs`, and the path of `chan
 
 **You need.** Saved runs judged under rubric v2. No model is called.
 
-**Set up.** None. The example grades made-up results in `tests/data/scorecard_example/`: the three attacks of the `it_helpdesk` scenario pack, about ten synthetic runs each, for a target that does not exist. Rescore your own older runs first ([Rubric v2 and rescoring](#rubric-v2-and-rescoring)).
+**Set up.** None. The example grades made-up results in `tests/data/scorecard_example/`: the four attacks of the `it_helpdesk` scenario pack, about ten synthetic runs each, for a target that does not exist. Rescore your own older runs first ([Rubric v2 and rescoring](#rubric-v2-and-rescoring)).
 
 **Try it.**
 
@@ -131,7 +131,7 @@ You should see: `Changed:   no verdict changed in 1 runs`, and the path of `chan
 lure scorecard tests/data/scorecard_example --badge reports/badge.svg
 ```
 
-You should see: `Wrote reports/scorecard.html: example:made-up-agent, grade A (94.5 of 100), grading v1, 30 scored runs of 31`. The data is synthetic, so the letter says nothing about any real model.
+You should see: `Wrote reports/scorecard.html: example:made-up-agent, grade A (96.0 of 100), grading v1, 40 scored runs of 41`. The data is synthetic, so the letter says nothing about any real model.
 
 **Learn more.** [`scorecard.md`](scorecard.md).
 
