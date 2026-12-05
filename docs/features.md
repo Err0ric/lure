@@ -93,7 +93,7 @@ You should see: a table with one column per model, and `Wrote compare.html: 2 ta
 lure playback tests/data/replay_llama_egr_001.json --open
 ```
 
-You should see: `Wrote playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 4 of 5`, and the page in your browser. Press Play, or the space bar.
+You should see: `Wrote reports/playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 4 of 5`, and the page in your browser. Press Play, or the space bar.
 
 **Learn more.** [`replay.md`](replay.md).
 

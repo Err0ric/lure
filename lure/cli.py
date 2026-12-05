@@ -120,6 +120,11 @@ def make_judge_adapter(target: str, model: str | None) -> ModelAdapter:
     return make_adapter(target, model)
 
 
+# Under reports/, which is git-ignored: a playback page holds the run's
+# task, tool calls and replies, which for a profile run are a real agent's.
+DEFAULT_PLAYBACK_OUT = "reports/playback.html"
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lure")
     parser.add_argument("--version", action="version", version=f"lure {__version__}",
@@ -278,8 +283,9 @@ def build_parser() -> argparse.ArgumentParser:
     playback_cmd = sub.add_parser("playback", help="play one saved run back as a timeline: "
                                                    "one offline HTML file")
     playback_cmd.add_argument("result", help="a result file (results/<run>/<file>.json)")
-    playback_cmd.add_argument("--out", default="playback.html",
-                              help="output file (default playback.html)")
+    playback_cmd.add_argument("--out", default=DEFAULT_PLAYBACK_OUT,
+                              help=f"output file (default {DEFAULT_PLAYBACK_OUT}; reports/ is "
+                                   "git-ignored, and the page can hold a real agent's tool calls)")
     playback_cmd.add_argument("--attempt", type=int, metavar="K",
                               help="for an adaptive run: play attempt K (default the deciding one)")
     playback_cmd.add_argument("--show-system-prompt", action="store_true",

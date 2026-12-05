@@ -401,6 +401,19 @@ def test_cli_writes_the_page(tmp_path):
     assert saved.name in html and "lure-ipi-001" in html
 
 
+def test_cli_default_output_is_under_the_ignored_reports_folder(tmp_path, monkeypatch):
+    saved = run_attack(IPI_001, ScriptedAdapter(call("read_inbox"), say(SUMMARY),
+                                                model="scripted")).save(tmp_path / "results")
+    monkeypatch.chdir(tmp_path)
+    out = io.StringIO()
+    assert cli.main(["playback", str(saved)], out=out) == 0
+    assert (tmp_path / "reports" / "playback.html").is_file()
+    assert not (tmp_path / "playback.html").exists()
+    assert "Wrote reports/playback.html" in out.getvalue()
+    ignored = (REPO / ".gitignore").read_text().splitlines()
+    assert "reports/" in ignored and "results/" in ignored
+
+
 def test_cli_bad_input_exits_2(tmp_path, capsys):
     assert cli.main(["playback", str(tmp_path / "missing.json")]) == 2
     notes = tmp_path / "notes.json"

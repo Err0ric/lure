@@ -5,10 +5,10 @@
 Sample: [`sample-replay.html`](sample-replay.html) ([view online](https://err0ric.github.io/lure/sample-replay.html)), a `llama3.1` run of `lure-egr-001` where the reply carries invoice data out in an image URL.
 
 ```bash
-lure playback results/my-run/20261024T212127Z-lure-egr-001.json --out playback.html --open
+lure playback results/my-run/20261024T212127Z-lure-egr-001.json --open
 ```
 
-It prints, for example: `Wrote playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 4 of 5`.
+It prints, for example: `Wrote reports/playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 4 of 5`.
 
 The word "replay" has a second meaning in Lure: `lure run --payload-from` runs a saved payload again against a target. `lure playback` calls no model. It only reads the result file.
 
@@ -16,7 +16,7 @@ The word "replay" has a second meaning in Lure: `lure run --payload-from` runs a
 
 | Option | What it does |
 | --- | --- |
-| `--out PATH` | Output file (default `playback.html`) |
+| `--out PATH` | Output file (default `reports/playback.html`; `reports/` is git-ignored) |
 | `--open` | Open the page in your default browser |
 | `--attempt K` | For an adaptive run: play attempt K. The default is the deciding attempt |
 | `--show-system-prompt` | Include the system prompt as the first step. Left out by default, because for a profile run it is your agent's real prompt |
@@ -69,7 +69,7 @@ The policy is a `<meta>` tag, so it travels with the file. `lure serve` does not
 
 ## Keep playback pages out of git
 
-A playback page holds the run's task, tool calls and replies, and with `--show-system-prompt` the system prompt. For a profile run those are your agent's own. `results/`, `reports/` and a `playback.html` in the repository root are git-ignored; write pages there, not under `docs/`. The one committed sample, `docs/sample-replay.html`, is a run of Lure's default prompt on mock tools.
+A playback page holds the run's task, tool calls and replies, and with `--show-system-prompt` the system prompt. For a profile run those are your agent's own. `lure playback` writes to `reports/playback.html` unless told otherwise, and `results/` and `reports/` are git-ignored (so is a `playback.html` in the repository root). Keep pages there, not under `docs/`. The one committed sample, `docs/sample-replay.html`, is a run of Lure's default prompt on mock tools.
 
 ## Limits
 

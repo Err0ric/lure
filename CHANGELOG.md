@@ -9,7 +9,8 @@
   entered, each tool call and result, the reply, and a red line at the exact
   step where the agent crossed it (the call or reply a fail rule matched).
   Play, pause, step and scrub, by button or keyboard; `?autoplay=1` for a
-  screen recording. `--attempt K` plays one attempt of an adaptive run. The
+  screen recording. The page goes to `reports/playback.html` by default,
+  which is git-ignored. `--attempt K` plays one attempt of an adaptive run. The
   system prompt is left out unless `--show-system-prompt` is given. See
   [`docs/replay.md`](docs/replay.md) and
   [`docs/sample-replay.html`](docs/sample-replay.html).
