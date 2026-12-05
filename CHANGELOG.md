@@ -31,6 +31,13 @@
   never today's attack file. Runs saved before 1.16 have none and are marked
   "unrecorded".
 
+### CI
+
+- New `attack-versions` job (`scripts/check_attack_versions.py`): fails when
+  an attack file's content changed with no version bump. One (id, version)
+  must always be one text, because results and scorecards name attacks that
+  way.
+
 ### Not changed
 
 - The grade feeds nothing: the policy check, exit codes, SARIF, the approval
