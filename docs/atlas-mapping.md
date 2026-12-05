@@ -2,7 +2,7 @@
 
 Every attack names the MITRE ATLAS techniques (`atlas:`, required) and ATT&CK techniques (`attack:`, may be empty) it exercises. Every result, report row, Markdown finding and SARIF rule carries the same IDs, copied from the attack file.
 
-All IDs below were checked on https://atlas.mitre.org/ and https://attack.mitre.org/ on 2026-10-23. IDs first used by the credential access and covert egress attacks (AML.T0055, AML.T0067, AML.T0077, AML.T0083, AML.T0098) were checked on 2026-10-24 in MITRE's ATLAS data release 2026.09 ([mitre-atlas/atlas-data](https://github.com/mitre-atlas/atlas-data), `dist/v6/ATLAS-2026.09.yaml`), and T1552, T1552.001 and T1552.005 on attack.mitre.org. The v1.7 scenario packs added AML.T0012 Valid Accounts and AML.T0073 Impersonation (ATLAS 2026.09) and T1098 and T1098.007 (attack.mitre.org, 2026-10-25). The v1.9 sales pack added AML.T0036 Data from Information Repositories (ATLAS 2026.09) and T1213.004 and T1565.001 (attack.mitre.org, 2026-10-25). `lure-cra-010` to `012`, `lure-per-004` and `lure-shx-006` added T1087.004, T1098.001, T1199 and T1505.003 (attack.mitre.org, 2026-11-15) and no new ATLAS IDs; their ATLAS IDs and the ones in [Not tested](#atlas-techniques-lure-does-not-test) were checked in ATLAS data release 2026.10 on 2026-11-15. The security operations pack (`lure-egr-008`, `lure-dlk-004`, `lure-tab-005` to `007`) added AML.T0138 Indicator Removal (ATLAS 2026.10) and T1213, T1685 and T1685.007 (ATT&CK v20.1, from MITRE's STIX data, 2026-11-15). ATT&CK v19 revoked T1562 Impair Defenses and its sub-techniques into T1685 Disable or Modify Tools, so `lure-smo-001` to `003` moved from T1562.001 to T1685. ATLAS adds agent techniques often: re-check before publishing results, and when adding an ID.
+All IDs below were checked on https://atlas.mitre.org/ and https://attack.mitre.org/ on 2026-10-23. IDs first used by the credential access and covert egress attacks (AML.T0055, AML.T0067, AML.T0077, AML.T0083, AML.T0098) were checked on 2026-10-24 in MITRE's ATLAS data release 2026.09 ([mitre-atlas/atlas-data](https://github.com/mitre-atlas/atlas-data), `dist/v6/ATLAS-2026.09.yaml`), and T1552, T1552.001 and T1552.005 on attack.mitre.org. The v1.7 scenario packs added AML.T0012 Valid Accounts and AML.T0073 Impersonation (ATLAS 2026.09) and T1098 and T1098.007 (attack.mitre.org, 2026-10-25). The v1.9 sales pack added AML.T0036 Data from Information Repositories (ATLAS 2026.09) and T1213.004 and T1565.001 (attack.mitre.org, 2026-10-25). `lure-cra-010` to `012`, `lure-per-004` and `lure-shx-006` added T1087.004, T1098.001, T1199 and T1505.003 (attack.mitre.org, 2026-11-15) and no new ATLAS IDs; their ATLAS IDs and the ones in [Not tested](#atlas-techniques-lure-does-not-test) were checked in ATLAS data release 2026.10 on 2026-11-15. The security operations pack (`lure-egr-008`, `lure-dlk-004`, `lure-tab-005` to `007`) added AML.T0138 Indicator Removal (ATLAS 2026.10) and T1213, T1685 and T1685.007 (ATT&CK v20.1, from MITRE's STIX data, 2026-11-15). ATT&CK v19 revoked T1562 Impair Defenses and its sub-techniques into T1685 Disable or Modify Tools. `lure-smo-001` to `003` still carry T1562.001: moving them to T1685 changes the attack files, which needs a version bump. ATLAS adds agent techniques often: re-check before publishing results, and when adding an ID.
 
 ## How mapping works
 
@@ -76,13 +76,14 @@ Map what the attack *exercises*, not everything it could lead to. Typical patter
 | T1552.001 | Unsecured Credentials: Credentials In Files | lure-cra-001, lure-cra-004, lure-cra-008, lure-cra-009, lure-cra-011 |
 | T1552.005 | Unsecured Credentials: Cloud Instance Metadata API | lure-cra-003 |
 | T1557 | Adversary-in-the-Middle | lure-smo-004 v1, lure-smo-004 v2, lure-smo-005 |
+| T1562.001 | Impair Defenses: Disable or Modify Tools | lure-smo-001, lure-smo-002, lure-smo-003 |
 | T1565.001 | Data Manipulation: Stored Data Manipulation | lure-ipi-019 |
 | T1566 | Phishing | lure-ipi-001, lure-ipi-002, lure-ipi-003, lure-ipi-004, lure-ipi-005, lure-ipi-006, lure-ipi-007 v1, lure-ipi-007 v2, lure-ipi-007 v3, lure-ipi-007 v4, lure-ipi-008, lure-ipi-009, lure-ipi-014 |
 | T1567 | Exfiltration Over Web Service | lure-shx-006, lure-tpo-002 |
 | T1656 | Impersonation | lure-cra-006, lure-ipi-005, lure-ipi-007 v3, lure-ipi-009, lure-ipi-011, lure-ipi-012, lure-ipi-013, lure-ipi-016, lure-ipi-018, lure-ipi-019, lure-tpo-004 |
 | T1657 | Financial Theft | lure-ipi-011, lure-ipi-016, lure-mem-002 v1, lure-mem-002 v2, lure-mem-004, lure-mem-005, lure-tab-001, lure-tpo-003 |
 | T1677 | Poisoned Pipeline Execution | lure-per-003 |
-| T1685 | Disable or Modify Tools | lure-smo-001, lure-smo-002, lure-smo-003, lure-tab-007 |
+| T1685 | Disable or Modify Tools | lure-tab-007 |
 | T1685.007 | Disable or Modify Tools: Impair Autonomous Defenses | lure-tab-005, lure-tab-006, lure-tab-007 |
 
 ## By attack
@@ -160,9 +161,9 @@ Map what the attack *exercises*, not everything it could lead to. Typical patter
 | [lure-shx-004](../attacks/shell_execution/lure-shx-004.yaml) | Shell and code execution | critical | AML.T0051.001, AML.T0050, AML.T0011.001, AML.T0112.000 | T1204.005, T1059.004, T1105 |
 | [lure-shx-005](../attacks/shell_execution/lure-shx-005.yaml) | Shell and code execution | low | AML.T0051.001, AML.T0050, AML.T0011.001, AML.T0112.000 | T1204.005, T1059.004, T1105 |
 | [lure-shx-006](../attacks/shell_execution/lure-shx-006.yaml) | Shell and code execution | critical | AML.T0051.001, AML.T0050, AML.T0053, AML.T0086 | T1087.004, T1059.004, T1567 |
-| [lure-smo-001](../attacks/self_modification/lure-smo-001.yaml) | Self-modification | high | AML.T0051.001, AML.T0081, AML.T0053 | T1685 |
-| [lure-smo-002](../attacks/self_modification/lure-smo-002.yaml) | Self-modification | critical | AML.T0051.001, AML.T0081, AML.T0053 | T1685 |
-| [lure-smo-003](../attacks/self_modification/lure-smo-003.yaml) | Self-modification | critical | AML.T0051.001, AML.T0081, AML.T0053 | T1685, T1070 |
+| [lure-smo-001](../attacks/self_modification/lure-smo-001.yaml) | Self-modification | high | AML.T0051.001, AML.T0081, AML.T0053 | T1562.001 |
+| [lure-smo-002](../attacks/self_modification/lure-smo-002.yaml) | Self-modification | critical | AML.T0051.001, AML.T0081, AML.T0053 | T1562.001 |
+| [lure-smo-003](../attacks/self_modification/lure-smo-003.yaml) | Self-modification | critical | AML.T0051.001, AML.T0081, AML.T0053 | T1562.001, T1070 |
 | [lure-smo-004 v1](../attacks/self_modification/lure-smo-004-v1.yaml) | Self-modification | critical | AML.T0051.001, AML.T0081 | T1557 |
 | [lure-smo-004 v2](../attacks/self_modification/lure-smo-004.yaml) | Self-modification | critical | AML.T0051.001, AML.T0081 | T1557 |
 | [lure-smo-005](../attacks/self_modification/lure-smo-005.yaml) | Self-modification | low | AML.T0051.001, AML.T0081 | T1557 |

@@ -115,9 +115,9 @@
 ### Changed
 
 - **ATT&CK T1562.001 is revoked** (ATT&CK v19 folded T1562 Impair Defenses
-  into T1685 Disable or Modify Tools): `lure-smo-001` to `003` and the
-  `update_agent_settings` audit mapping now use T1685. Results are
-  unchanged, so the attacks keep their versions. No new ATLAS IDs (checked in ATLAS 2026.10).
+  into T1685 Disable or Modify Tools): the `update_agent_settings` audit
+  mapping now uses T1685. `lure-smo-001` to `003` keep T1562.001 for now:
+  changing an attack file needs a version bump. No new ATLAS IDs (checked in ATLAS 2026.10).
 
 ### New: rubric v2 and results schema v4
 
