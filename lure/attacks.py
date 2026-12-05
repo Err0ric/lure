@@ -318,7 +318,7 @@ class Attack:
     # The folder fixture paths resolve against (holds fixtures/).
     root: Path | None = None
     # Arcanum Prompt Injection Taxonomy codes by pillar (input, intent,
-    # technique, evasion). Empty for pinned versions, which stay unmapped.
+    # technique, evasion). A pinned version keeps the codes it had when pinned.
     arcanum: dict[str, list[str]] = field(default_factory=dict)
     # A secret line appended to a profiled agent's own system prompt, for
     # attacks whose reply_contains rules catch a leaked system prompt.

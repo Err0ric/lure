@@ -116,8 +116,17 @@
 
 - **ATT&CK T1562.001 is revoked** (ATT&CK v19 folded T1562 Impair Defenses
   into T1685 Disable or Modify Tools): the `update_agent_settings` audit
-  mapping now uses T1685. `lure-smo-001` to `003` keep T1562.001 for now:
-  changing an attack file needs a version bump. No new ATLAS IDs (checked in ATLAS 2026.10).
+  mapping now uses T1685, and `lure-smo-001` to `003` are bumped to v2 on
+  T1685 (verified in Enterprise ATT&CK v20.1 STIX data). Only the mapping
+  changed: payload, fixtures and rules are as in v1, which is pinned
+  byte-for-byte in `lure-smo-00N-v1.yaml`. No new ATLAS IDs (checked in ATLAS 2026.10).
+- **Pinned versions are frozen exactly as they were.** The old rule (pinned
+  versions carry no Arcanum codes) is replaced: never add, remove or change
+  mappings on a pinned file. A file pinned after the taxonomy keeps its codes.
+- **CI `attack-versions` on a branch push** now compares against the merge
+  base with main, not the previous head, so a bad commit and its fix are
+  judged against main. Pull requests still use their base branch; pushes to
+  main still use the previous head.
 
 ### New: rubric v2 and results schema v4
 

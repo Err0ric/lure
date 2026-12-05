@@ -14,7 +14,7 @@ added AML.T0011.001 (ATLAS 2026.09) and T1204.005 and T1557
 AML.T0138 (ATLAS 2026.10) and T1213, T1685 and T1685.007 (ATT&CK v20.1,
 2026-11-15). ATT&CK v19 revoked T1562 Impair Defenses and its
 sub-techniques into T1685 Disable or Modify Tools. The lure audit mapping
-moved to T1685; lure-smo-001 to 003 keep T1562.001 until a version bump.
+and lure-smo-001 to 003 v2 use T1685; their pinned v1 files keep T1562.001.
 An ID that is not listed here shows as its bare ID in the
 report; add it here after checking it.
 """
