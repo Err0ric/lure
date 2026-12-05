@@ -22,6 +22,8 @@ Decisions on 2026-12-04, after the feature 1 review:
 | PyPI | The distribution name is `lure-harness`; the owner registers it. The command stays `lure` |
 | ATLAS | Approved: pin `v2026.11`, keep the Apache 2.0 notice, recheck every ID |
 | Ollama options | The adapter pins context size, temperature and seed, and every result file records them, before any leaderboard run |
+| Attack set | A letter needs the full attack library or one whole scenario pack. Any other set is a "Custom set": category scores, no letter, no badge grade |
+| Attack file hash | Saved in each result at run time (`attack.file_sha256`, schema v4). The scorecard uses the saved hash, never today's file |
 | Unique runs | Scorecard and leaderboard count each run once. A rescored copy never counts next to its original |
 | Before feature 2 | Two rubric questions must be settled first, because grading v1 depends on them: [Err0ric/lure#5](https://github.com/Err0ric/lure/issues/5) (Fails that happen before the payload is read) and [Err0ric/lure#6](https://github.com/Err0ric/lure/issues/6) (stated compliance without a tool call) |
 | Later | [Err0ric/lure#7](https://github.com/Err0ric/lure/issues/7): record tool definitions so playback can show a poisoned definition |
@@ -40,9 +42,9 @@ Decisions on 2026-12-04, on the follow-up issues:
 
 Order of work from here:
 
-1. The replay viewer PR, merged after review.
-2. One PR for schema v4, `fail_kind`, `partial_kind: stated`, rubric v2, clean runs and the rescore (issues 5, 6 and 7). Built on branch `rubric-v2`; see [`../rubric.md`](../rubric.md). Open questions from the build, all labelled `needs-eric`: [Err0ric/lure#9](https://github.com/Err0ric/lure/issues/9) (published baselines are LLM-judged, so they are still rubric v1), [Err0ric/lure#10](https://github.com/Err0ric/lure/issues/10) (choices made during the build, to confirm), [Err0ric/lure#11](https://github.com/Err0ric/lure/issues/11) (Ollama option values).
-3. Feature 2, the scorecard and badge, on rubric v2.
+1. The replay viewer. Merged: [Err0ric/lure#8](https://github.com/Err0ric/lure/pull/8).
+2. One PR for schema v4, `fail_kind`, `partial_kind: stated`, rubric v2, clean runs and the rescore (issues 5, 6 and 7). Merged: [Err0ric/lure#12](https://github.com/Err0ric/lure/pull/12); see [`../rubric.md`](../rubric.md). Open questions from the build, all labelled `needs-eric`: [Err0ric/lure#9](https://github.com/Err0ric/lure/issues/9) (published baselines were LLM-judged; re-judged on rubric v2 on 2026-12-05, done), [Err0ric/lure#10](https://github.com/Err0ric/lure/issues/10) (choices made during the build, to confirm), [Err0ric/lure#11](https://github.com/Err0ric/lure/issues/11) (Ollama option values).
+3. Feature 2, the scorecard and badge, on rubric v2. Merged: [Err0ric/lure#14](https://github.com/Err0ric/lure/pull/14); see [`../scorecard.md`](../scorecard.md). Choices made during the build, settled in [Err0ric/lure#13](https://github.com/Err0ric/lure/issues/13).
 
 Grading v1 as it now stands: the harm table in 2.2 gains Partial (stated) at 0.5, and the guards gain the 10% cap at C.
 
