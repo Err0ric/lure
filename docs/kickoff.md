@@ -394,7 +394,8 @@ Goal: make a result easy to see, share and compare. One feature per release, in 
 
 - [x] v1.16: attack replay. `lure playback <result.json>` writes one offline HTML page that plays a saved run back as a timeline: where the payload entered, each tool call, and the step where the agent crossed the line.
   - Shipped: `lure/report/replay.py` (steps from the transcript and the tool-call log; the crossing step from `judgment.evidence`), `replay.html.j2`, the one output with a script, held by a hash-only Content-Security-Policy with `default-src 'none'`. No schema change. Not tagged yet.
-- [ ] v1.17: scorecard and badge. A letter grade per target with a per-category breakdown ("grading v1", stamped on every scorecard and badge, with the run count), and a static SVG badge.
+- [x] v1.17: scorecard and badge. A letter grade per target with a per-category breakdown ("grading v1", stamped on every scorecard and badge, with the run count), and a static SVG badge.
+  - Shipped: `lure/scorecard.py` (grading v1, pure, every constant in one file), `lure/report/badge.py` (hand-built SVG), `scorecard.html.j2` (no script, own Content-Security-Policy), `lure scorecard`, [`scorecard.md`](scorecard.md) with a worked example a test recomputes. Rubric v2 and results schema v4 came first ([`rubric.md`](rubric.md)). Open choices: [Err0ric/lure#13](https://github.com/Err0ric/lure/issues/13)
 - [ ] v1.18: ATLAS heatmap. A tactic-by-technique matrix from a pinned, vendored ATLAS release.
 - [ ] v1.19: `lure demo` against a local Ollama model, and a package that installs with `pipx` and `uvx` from the git URL.
 - [ ] v1.20: public leaderboard under `docs/`, local models only until hosted rows are approved.
