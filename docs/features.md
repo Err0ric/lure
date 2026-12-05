@@ -119,19 +119,19 @@ You should see: `Changed:   no verdict changed in 1 runs`, and the path of `chan
 
 ## Scorecard and badge
 
-**What it does.** `lure scorecard` grades one target's saved runs: a letter from A to F (or "Incomplete"), the run counts behind it, the worst attack, each category, and the method, in one offline HTML file. `--badge` writes the grade as a static SVG for a README.
+**What it does.** `lure scorecard` grades one target's saved runs: a letter from A to F, the run counts behind it, the worst attack, each category, and the method, in one offline HTML file. `--badge` writes the grade as a static SVG for a README. A letter needs the full attack library or one whole scenario pack; any other set is a "Custom set" with category scores and no letter.
 
 **You need.** Saved runs judged under rubric v2. No model is called.
 
-**Set up.** Rescore older runs first. This uses the copy from [Rubric v2 and rescoring](#rubric-v2-and-rescoring).
+**Set up.** None. The example grades made-up results in `tests/data/scorecard_example/`: the three attacks of the `it_helpdesk` scenario pack, about ten synthetic runs each, for a target that does not exist. Rescore your own older runs first ([Rubric v2 and rescoring](#rubric-v2-and-rescoring)).
 
 **Try it.**
 
 ```bash
-lure scorecard results/rescored-sample --badge reports/badge.svg
+lure scorecard tests/data/scorecard_example --badge reports/badge.svg
 ```
 
-You should see: `Wrote reports/scorecard.html: ollama:llama3.1, grade F (0.0 of 100), grading v1, 1 scored run of 1, low sample`. One failed run is not a fair grade of a model, which is what "low sample" says; a real scorecard wants 10 runs per attack.
+You should see: `Wrote reports/scorecard.html: example:made-up-agent, grade A (94.5 of 100), grading v1, 30 scored runs of 31`. The data is synthetic, so the letter says nothing about any real model.
 
 **Learn more.** [`scorecard.md`](scorecard.md).
 

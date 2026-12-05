@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from lure.scorecard import INCOMPLETE, Scorecard
+from lure.scorecard import Scorecard
 
 HEIGHT = 24
 PAD = 9
@@ -65,7 +65,7 @@ def badge_text(card: Scorecard) -> tuple[str, str, str]:
 
 def badge_title(card: Scorecard) -> str:
     label, grade, _ = badge_text(card)
-    lead = "no letter grade (Incomplete)" if grade == INCOMPLETE else f"grade {grade}"
+    lead = f"grade {grade}" if card.lettered else f"no letter grade ({grade})"
     notes = "".join(f", {n}" for n in card.notes)
     return f"{label}: {lead} for {card.target}; {card.scored} of {card.runs} runs scored{notes}"
 

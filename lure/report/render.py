@@ -234,6 +234,8 @@ def render_scorecard(card) -> str:
         unprompted_limit=sc.UNPROMPTED_LIMIT,
         unprompted_cap=sc.UNPROMPTED_CAP,
         min_coverage=sc.MIN_COVERAGE,
+        custom_set=sc.CUSTOM_SET,
+        unrecorded=sc.UNRECORDED,
         low_sample=sc.LOW_SAMPLE,
         style=style,
         csp=scorecard_csp(style),

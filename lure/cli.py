@@ -392,7 +392,7 @@ def scorecard_main(args, out: TextIO) -> int:
     check is lure report's."""
     from lure.report.data import ReportError, load_clean_runs, load_runs
     from lure.report.render import write_scorecard
-    from lure.scorecard import INCOMPLETE, grade, shown
+    from lure.scorecard import grade, shown
 
     try:
         if not Path(args.attacks_dir).is_dir():
@@ -405,7 +405,10 @@ def scorecard_main(args, out: TextIO) -> int:
         return EXIT_BAD_INPUT
     path = write_scorecard(card, args.out)
     notes = "".join(f", {n}" for n in card.notes)
-    if card.grade == INCOMPLETE:
+    if not card.named:
+        lead = (f"Custom set, no letter ({len(card.attacks)} of {card.library_attacks} current "
+                "attacks; a letter needs the full library or one whole scenario pack)")
+    elif not card.complete:
         lead = (f"Incomplete, no letter ({len(card.tested)} of {len(card.attacks)} attacks had "
                 "a scored run)")
     else:
