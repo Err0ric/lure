@@ -257,8 +257,10 @@ def _read(path: Path, kind: str) -> Any:
 
 
 def _is_record(data: Any) -> bool:
+    """A run record. A clean run (lure run --clean-runs) is left out: the
+    store has no place for it yet, and it must never read as an attack run."""
     return isinstance(data, dict) and isinstance(data.get("attack"), dict) and isinstance(
-        data.get("judgment"), dict) and "target" in data
+        data.get("judgment"), dict) and "target" in data and not data.get("clean")
 
 
 def _forget(con, key: str) -> None:

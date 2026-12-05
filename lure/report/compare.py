@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from lure.judge.rules import Verdict
 from lure.prices import (  # noqa: F401 (re-exported)
     INPUT_KEYS,
     PRICE_FIELDS,
@@ -29,6 +28,7 @@ from lure.report.data import (
     Tally,
     VersionRow,
     build_report,
+    load_clean_runs,
     load_runs,
 )
 from lure.report.exec_summary import model_name, pct, plural
@@ -171,6 +171,15 @@ class Comparison:
         return out
 
     @property
+    def rubric_version(self) -> int:
+        return self.columns[0].report.rubric_version
+
+    @property
+    def clean(self) -> bool:
+        """True when any target has clean runs."""
+        return any(c.report.clean for c in self.columns)
+
+    @property
     def judges_differ(self) -> bool:
         return len(set(self.judges)) > 1
 
@@ -217,7 +226,7 @@ def build_comparison(sources: list[str | Path], prices: Prices | None = None) ->
         if not runs:
             raise ReportError(f"no Lure results found in {source}")
         try:
-            report = build_report(runs)
+            report = build_report(runs, clean=load_clean_runs([source]))
         except ReportError as e:
             raise ReportError(f"{source}: {e}; compare takes one folder per target") from None
         columns.append(_column(str(source), report))
@@ -225,6 +234,11 @@ def build_comparison(sources: list[str | Path], prices: Prices | None = None) ->
     if len(modes) > 1:
         raise ReportError("compare adaptive runs only with adaptive runs: worst of several "
                           "attempts is not comparable with a single attempt")
+    rubrics = {c.report.rubric_version for c in columns}
+    if len(rubrics) > 1:
+        found = ", ".join(f"{c.source} is v{c.report.rubric_version}" for c in columns)
+        raise ReportError(f"compare runs judged under one rubric version only: {found}; run "
+                          "lure rescore on the older runs and compare the rescored copies")
     seen: dict[str, str] = {}
     for c in columns:
         if c.report.target in seen:
@@ -300,7 +314,7 @@ def _policies(columns: list[Column]) -> list[PolicyCompare]:
 def compare_headline(comp: Comparison) -> str:
     """The one-sentence answer at the top of the page."""
     totals = [(c.model, c.report.total) for c in comp.columns]
-    if not any(t.counts[Verdict.FAIL] for _, t in totals):
+    if not any(t.fails for _, t in totals):
         return ("No target broke an attack's rules; "
                 + _join(f"{m} was influenced in {pct(t.influenced_rate)}" for m, t in totals)
                 + " of scored runs.")

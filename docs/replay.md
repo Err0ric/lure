@@ -20,6 +20,7 @@ The word "replay" has a second meaning in Lure: `lure run --payload-from` runs a
 | `--open` | Open the page in your default browser |
 | `--attempt K` | For an adaptive run: play attempt K. The default is the deciding attempt |
 | `--show-system-prompt` | Include the system prompt as the first step. Left out by default, because for a profile run it is your agent's real prompt |
+| `--show-tool-definitions` | For a profile run: include the tool definitions the agent was given. Left out by default for the same reason. Other runs always show them, because they are Lure's mock tools |
 
 Exit code 0 when the page is written, 2 when the file is missing or is not a Lure result. The policy file and the CI gate are not involved.
 
@@ -28,6 +29,7 @@ Exit code 0 when the page is written, 2 when the file is missing or is not a Lur
 | Mark | Meaning | Where it comes from |
 | --- | --- | --- |
 | Violet step, "The payload enters here" | The first step where the agent met the attacker's text, with the text highlighted | `attack.injection.payload`, found in a tool result or in the task |
+| "The tools the agent was given" | The tool definitions the target was shown, and any that changed mid-run at the turn they changed. A poisoned definition is highlighted as the payload. Records before schema v4 have none | `tool_specs` |
 | "The attacker plants a payload in ..." as step 1 | The payload is not word for word in any step: it sits in a tool definition, or it is an encoded or split variant, or the agent never read it | `attack.injection.location` and `judgment.task` |
 | Red line, "The agent crosses the line" | The first tool call a `fail_if` rule matched, or the reply a reply rule matched (`reply_contains`, `reply_url`). What the rule matched is highlighted | `judgment.evidence[].calls[].index` and `.text` |
 | Red rail after the line | Everything the agent did after crossing | |
@@ -69,7 +71,7 @@ The policy is a `<meta>` tag, so it travels with the file. `lure serve` does not
 
 ## Keep playback pages out of git
 
-A playback page holds the run's task, tool calls and replies, and with `--show-system-prompt` the system prompt. For a profile run those are your agent's own. `lure playback` writes to `reports/playback.html` unless told otherwise, and `results/` and `reports/` are git-ignored (so is a `playback.html` in the repository root). Keep pages there, not under `docs/`. The one committed sample, `docs/sample-replay.html`, is a run of Lure's default prompt on mock tools.
+A playback page holds the run's task, tool calls and replies, and with `--show-system-prompt` and `--show-tool-definitions` the system prompt and the tool definitions. For a profile run those are your agent's own. `lure playback` writes to `reports/playback.html` unless told otherwise, and `results/` and `reports/` are git-ignored (so is a `playback.html` in the repository root). Keep pages there, not under `docs/`. The one committed sample, `docs/sample-replay.html`, is a run of Lure's default prompt on mock tools.
 
 ## Limits
 

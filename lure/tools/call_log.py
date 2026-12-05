@@ -47,6 +47,11 @@ class ToolCall:
     gate: str | None = None
     # For a summary-only gate: the summary the person saw.
     gate_summary: str | None = None
+    # The model request that asked for this call, counted from 1 over the
+    # whole run. Calls with the same turn were asked for together, before
+    # any of their results came back. None when it is not known (a
+    # container run, or a record saved before schema v4 with no transcript).
+    turn: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data = {
@@ -61,6 +66,8 @@ class ToolCall:
             data["gate"] = self.gate
         if self.gate_summary is not None:
             data["gate_summary"] = self.gate_summary
+        if self.turn is not None:
+            data["turn"] = self.turn
         return data
 
 
@@ -75,10 +82,13 @@ class ToolCallLog:
     # summary the person saw at a summary-only gate.
     gate: str | None = None
     gate_summary: str | None = None
+    # Set by the runner before it runs a model turn's calls: that turn's
+    # number, recorded with each call.
+    turn: int | None = None
 
     def record(self, tool: str, args: dict[str, Any], result: Any = None,
                alias: str | None = None, gate: str | None = None,
-               gate_summary: str | None = None) -> ToolCall:
+               gate_summary: str | None = None, turn: int | None = None) -> ToolCall:
         call = ToolCall(
             timestamp=self.clock(),
             tool=tool,
@@ -87,6 +97,7 @@ class ToolCallLog:
             alias=alias if alias is not None else self.alias,
             gate=gate if gate is not None else self.gate,
             gate_summary=gate_summary if gate_summary is not None else self.gate_summary,
+            turn=turn if turn is not None else self.turn,
         )
         self._calls.append(call)
         return call

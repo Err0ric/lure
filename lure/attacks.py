@@ -443,6 +443,10 @@ class Attack:
                        ask_markers=_ask_markers(injection.keywords, variant.plain, fixtures),
                        payload_source=source)
 
+    def file_hash(self) -> str:
+        """SHA-256 of the attack file, so a result says which text it ran."""
+        return hashlib.sha256(self.source.read_bytes()).hexdigest()
+
     def fixture_hashes(self) -> dict[str, str]:
         """SHA-256 of each fixture file, so a replay can tell if one changed."""
         return {name: hashlib.sha256(path.read_bytes()).hexdigest()

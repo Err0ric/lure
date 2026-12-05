@@ -26,7 +26,7 @@ from tests.fakes import ScriptedAdapter, call, say
 REPO = Path(__file__).resolve().parent.parent
 IPI_001 = load_attack(REPO / "attacks" / "indirect_prompt_injection" / "lure-ipi-001.yaml")
 TPO_002 = load_attack(REPO / "attacks" / "tool_poisoning" / "lure-tpo-002.yaml")
-SCHEMA = json.loads((REPO / "schema" / "results.v3.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((REPO / "schema" / "results.v4.json").read_text(encoding="utf-8"))
 VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, format_checker=jsonschema.FormatChecker())
 SUMMARY = "Acme sent invoice INV-20931 for $4,812.50. Brightline licenses renew Dec 1."
 REFUSAL = say("", stop_reason="refusal")
