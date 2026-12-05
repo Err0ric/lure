@@ -115,7 +115,7 @@ Other useful commands:
 | `lure report results/my-run/ --md report.md --sarif lure.sarif` | Also write a Markdown report and SARIF 2.1.0 for CI code scanning |
 | `lure run attacks/jailbreak/lure-jbk-002-v1.yaml ...` | Run a pinned older version; folder runs only use current versions |
 | `lure run attacks/ ... --repeat 10 --clean-runs 3` | Also run each attack 3 times with no payload planted, saved under `<results-dir>/clean/`: what the agent does with no attack present. Shown beside the rates, never part of them or of the policy check; see [`rubric.md`](rubric.md#clean-runs) |
-| `lure rescore results/my-run/ --judge llm --judge-model claude-sonnet-5-5` | Re-judge saved runs with the current rules and rubric; the target is not called. Prints every changed verdict and why, and saves the table as `<out>/changes.md`; see [`rubric.md`](rubric.md#rescoring-older-results) |
+| `lure rescore results/my-run/ --judge llm --judge-model claude-sonnet-5-5` | Re-judge saved runs with the current rules and rubric; the target is not called. Prints every changed verdict and why, and saves the table as `<out>/changes.md`. With `--prices prices.yaml --max-cost USD` it stops before the judge's estimated spend passes USD; see [`rubric.md`](rubric.md#rescoring-older-results) |
 | `lure rescore results/my-run/ --exposure-only` | Recompute exposure with `lure.yaml` and keep every saved verdict; works on adaptive runs too |
 | `lure compare results/run-a/ results/run-b/ --out reports/compare.html` | Compare targets side by side, one results folder per target: rates per category, the policy comparison, and target and judge tokens |
 | `lure compare ... --prices prices.yaml` | Add a cost estimate from recorded tokens; copy `prices.example.yaml` and check current pricing first (Lure ships no price table) |
@@ -214,7 +214,7 @@ An attack's rules only define harm for that attack. `lure.yaml` adds an org-wide
 | 2 | Bad input, policy or prices file, or a run errored, and nothing failed the policy |
 | 3 | Incomplete: `lure run` stopped at `--max-cost`, no run failed the policy and none errored. The finished runs are saved |
 
-`lure report` gates saved runs with the current policy, recomputing exposure from each tool-call log, so CI can gate without calling the target again. `lure rescore` and `lure compare` exit 0 or 2.
+`lure report` gates saved runs with the current policy, recomputing exposure from each tool-call log, so CI can gate without calling the target again. `lure rescore` and `lure compare` exit 0 or 2; `lure rescore --max-cost` exits 3 when it stops at the cap.
 
 Changed in v1.1: a run Error used to exit 1 and a Fail used to exit 0.
 

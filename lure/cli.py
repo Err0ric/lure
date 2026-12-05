@@ -65,6 +65,7 @@ from lure.rescore import (
     add_exposure,
     attack_changed,
     attack_index,
+    cause_counts,
     change,
     changes_markdown,
     pass_names_target,
@@ -208,6 +209,12 @@ def build_parser() -> argparse.ArgumentParser:
                              help="keep every saved verdict as is; only recompute exposure "
                                   "with the org policy (no judge calls)")
     rescore_cmd.add_argument("--out", help="folder for rescored copies (default <first folder>/rescored)")
+    rescore_cmd.add_argument("--prices", help="prices file (USD per million tokens) to estimate "
+                                              "the LLM judge's spend; needed by --max-cost")
+    rescore_cmd.add_argument("--max-cost", type=_positive_float, metavar="USD",
+                             help="stop before the judge's estimated spend passes USD; needs "
+                                  "--prices and --judge llm; exits 3. Runs not reached are "
+                                  "not written")
 
     report_cmd = sub.add_parser("report", help="build a static HTML report from saved runs")
     report_cmd.add_argument("results", nargs="+", help="result JSON files, or folders of them")
@@ -1520,7 +1527,11 @@ def rescore_main(args, out: TextIO) -> int:
         paths = record_paths(args.results)
         llm_judge = _llm_judge(args)
         org_policy = _policy(args).exposure
-    except (AttackError, AdapterError, FileNotFoundError, PolicyError) as e:
+        if (args.prices or args.max_cost) and llm_judge is None:
+            raise PricesError("--prices and --max-cost need --judge llm: a rules-only rescore "
+                              "calls no model")
+        budget = _budget(args, [llm_judge and llm_judge.adapter])
+    except (AttackError, AdapterError, FileNotFoundError, PolicyError, PricesError) as e:
         print(f"lure: {e}", file=sys.stderr)
         return EXIT_BAD_INPUT
     if args.exposure_only and (org_policy is None or args.judge != "rules"):
@@ -1569,7 +1580,15 @@ def rescore_main(args, out: TextIO) -> int:
     changes, passes = [], []
     width = len(str(len(picked)))
     for i, (path, record, attack) in enumerate(picked, 1):
+        if budget is not None and not budget.allows_another():
+            break
         result = rescore(record, attack, llm_judge, org_policy)
+        if budget is not None:
+            # A failed judge call still reports the tokens it used.
+            llm = result.judgment.llm or {}
+            if llm.get("usage"):
+                budget.charge("judge", llm["model"], llm["usage"], [llm["usage"]])
+            budget.attempts += 1
         save_rescored(result, record, path, out_dir)
         results.append(result)
         changed = change(record, result, path, attack)
@@ -1588,6 +1607,15 @@ def rescore_main(args, out: TextIO) -> int:
         print(f"[{i:>{width}}/{len(picked)}] {path.name}  {attack.id} v{attack.version}  "
               f"{old:<8} -> {new:<8}{note}", file=out)
     print(file=out)
+    stopped = budget is not None and budget.stopped
+    if stopped:
+        print(f"Stopped:   max cost ${args.max_cost:.2f} reached after {len(results)} of "
+              f"{len(picked)} runs; the rest were not rescored", file=out)
+    if budget is not None:
+        print(f"Judge spend: ${budget.spent['judge']:.4f} (estimate from {budget.prices.source})",
+              file=out)
+    if not results:
+        return EXIT_MAX_COST
     print(f"Rescored copies: {out_dir}", file=out)
     print(file=out)
     print_summary(summarize(results), out)
@@ -1597,7 +1625,7 @@ def rescore_main(args, out: TextIO) -> int:
                              results[0].judge)
     (out_dir / CHANGES).write_text(table, encoding="utf-8")
     print(f"Changed verdicts: {out_dir / CHANGES}", file=out)
-    return EXIT_OK
+    return EXIT_MAX_COST if stopped else EXIT_OK
 
 
 def print_changes(changes: list, passes: list, total: int, out: TextIO) -> None:
@@ -1606,6 +1634,8 @@ def print_changes(changes: list, passes: list, total: int, out: TextIO) -> None:
         print(f"Changed:   no verdict changed in {total} runs", file=out)
     else:
         print(f"Changed:   {len(changes)} of {total} runs", file=out)
+        for name, n in cause_counts(changes):
+            print(f"  {n:>4}  {name}", file=out)
         groups: dict[tuple, int] = {}
         for c in changes:
             key = (c.attack, c.target, c.before, c.rules_v1, c.after, c.why)
