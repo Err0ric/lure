@@ -36,4 +36,4 @@ Every page in `docs/`. Start with the [project README](../README.md).
 | [sample-compare.html](sample-compare.html) | Sample `lure compare` of Haiku and Sonnet ([view online](https://err0ric.github.io/lure/sample-compare.html)) |
 | [index.html](index.html) | Landing page for the sample reports on GitHub Pages |
 | [how-it-works.svg](how-it-works.svg) | The animated diagram in the project README |
-| [plans/ux-features.md](plans/ux-features.md) | Plan for v1.16 to v1.20: attack replay and scorecard (built),  ATLAS heatmap, `lure demo`, public leaderboard |
+| [plans/ux-features.md](plans/ux-features.md) | Plan for v1.16 to v1.20: attack replay and scorecard (built), ATLAS heatmap, `lure demo`, public leaderboard |
