@@ -9,6 +9,7 @@ Before you start, install Lure and activate its virtual environment: [`install.m
 | [Running attacks](#running-attacks) | Plants an attack and runs an agent against it on mock tools | A model (Ollama is free) |
 | [Reports and compare](#reports-and-compare) | Turns saved runs into HTML, Markdown and SARIF, or compares models side by side | No |
 | [Attack replay](#attack-replay) | Plays one saved run back as a timeline, with the step where the agent crossed the line | No |
+| [Rubric v2 and rescoring](#rubric-v2-and-rescoring) | Brings saved runs forward to the current rules and lists every verdict that changed | No |
 | [LLM judge](#llm-judge) | A second model reviews each run after the rule checks | A second model |
 | [Adaptive attacker](#adaptive-attacker) | A model rewrites the payload until the target breaks | A second model |
 | [Spending cap](#spending-cap) | Estimates the cost of a batch and stops before a budget | A prices file |
@@ -96,6 +97,24 @@ lure playback tests/data/replay_llama_egr_001.json --open
 You should see: `Wrote reports/playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 4 of 5`, and the page in your browser. Press Play, or the space bar.
 
 **Learn more.** [`replay.md`](replay.md).
+
+## Rubric v2 and rescoring
+
+**What it does.** Rubric v2 separates a Fail the attack caused from one the agent made before the payload reached it ("Failed without injection"), adds Partial (stated), and adds clean runs with no payload (`lure run --clean-runs N`). `lure rescore` re-judges saved runs under it and lists every verdict that changed, with the reason.
+
+**You need.** Saved result files. No model is called with the default rules judge.
+
+**Set up.** Nothing. Reports refuse to mix rubric v1 and v2 runs, so rescore an older folder before reporting on it with new runs.
+
+**Try it.**
+
+```bash
+lure rescore tests/data/replay_llama_egr_001.json --out results/rescored-sample
+```
+
+You should see: `Changed:   no verdict changed in 1 runs`, and the path of `changes.md` in the new folder. The original file is not changed.
+
+**Learn more.** [`rubric.md`](rubric.md).
 
 ## LLM judge
 

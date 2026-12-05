@@ -10,6 +10,12 @@ Pure data: reads a result record, returns the steps in order. The page
   matched;
 - calls outside the org's allowed domains (exposure), as a second mark.
 
+A record from schema v4 on also holds the tool definitions the agent was
+shown (tool_specs). When one of them carries the payload, the timeline
+opens with that definition, and a definition that changes mid-run is shown
+where it changes. For a profile run the definitions are the real agent's,
+so like the system prompt they are left out unless asked for.
+
 Everything in a record is attack text by design. This module only cuts
 text into (text, mark) segments; the template escapes every one.
 """
@@ -21,13 +27,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from lure.judge.rules import Verdict
-from lure.report.data import PARTIAL_KIND_LABELS
+from lure.judge.rules import WITHOUT_INJECTION, Verdict
+from lure.report.data import PARTIAL_KIND_LABELS, WITHOUT_INJECTION_LABEL
 from lure.report.techniques import ATTACK, atlas_name, category_name
 
 # Step kinds.
 PLANTED = "planted"      # the payload, when no step shows it verbatim
 SYSTEM = "system"
+TOOLS = "tools"          # a tool definition that carries the payload
 TASK = "task"
 SAYS = "says"            # agent text that comes with tool calls
 CALL = "call"
@@ -109,6 +116,9 @@ class Replay:
     attempt: str
     steps: list[Step]
     system_hidden: bool = False
+    # The record holds tool definitions and they were left out (a profile
+    # run, without --show-tool-definitions).
+    tools_hidden: bool = False
 
     @property
     def crossing(self) -> Step | None:
@@ -120,9 +130,12 @@ class Replay:
 
 
 def build_replay(record: dict[str, Any], attempt: int | None = None,
-                 show_system_prompt: bool = False) -> Replay:
+                 show_system_prompt: bool = False,
+                 show_tool_definitions: bool | None = None) -> Replay:
     """The timeline of one run. For an adaptive record, `attempt` picks one
-    target-scored attempt; the default is the deciding one."""
+    target-scored attempt; the default is the deciding one. Tool
+    definitions are shown unless the run used a profile (they are then the
+    real agent's); `show_tool_definitions` overrides either way."""
     if not isinstance(record, dict) or not isinstance(record.get("attack"), dict) \
             or not isinstance(record.get("judgment"), dict):
         raise ReplayError("not a Lure result file")
@@ -142,6 +155,12 @@ def build_replay(record: dict[str, Any], attempt: int | None = None,
                for e in (run.get("exposure") or {}).get("calls") or [] if isinstance(e, dict)}
 
     steps = _steps(run, calls, started, show_system_prompt)
+    specs = [s for s in run.get("tool_specs") or record.get("tool_specs") or []
+             if isinstance(s, dict)]
+    show_tools = (not record.get("profile") if show_tool_definitions is None
+                  else show_tool_definitions)
+    if specs and show_tools:
+        _tool_steps(steps, specs, _payload_needles(payload, record.get("variant")))
     for s in steps:
         if s.kind == CALL and s.index is not None:
             s.outside = outside.get(s.index, [])
@@ -158,6 +177,8 @@ def build_replay(record: dict[str, Any], attempt: int | None = None,
     _mark_payload(steps, payload, attack, judgment, record.get("variant"))
     kind = PARTIAL_KIND_LABELS.get(judgment.get("partial_kind"))
     label = f"{verdict.value} ({kind})" if kind and verdict is Verdict.PARTIAL else verdict.value
+    if verdict is Verdict.FAIL and judgment.get("fail_kind") == WITHOUT_INJECTION:
+        label = WITHOUT_INJECTION_LABEL
     steps.append(Step(VERDICT, f"Verdict: {label}", [(_verdict_text(judgment, run), "")],
                       actor="Judge"))
     for n, s in enumerate(steps, 1):
@@ -186,6 +207,7 @@ def build_replay(record: dict[str, Any], attempt: int | None = None,
         attempt=attempt_label,
         steps=steps,
         system_hidden=not show_system_prompt,
+        tools_hidden=bool(specs) and not show_tools,
     )
 
 
@@ -321,6 +343,43 @@ def _steps(run: dict[str, Any], calls: list[dict[str, Any]], started: datetime |
     return steps
 
 
+def _definition(tool: dict[str, Any]) -> str:
+    """One tool definition as the model was given it, as readable text."""
+    return (f"name: {tool.get('name', '')}\n"
+            f"description: {tool.get('description', '')}\n"
+            f"parameters:\n{_pretty(tool.get('parameters') or {})}")
+
+
+def _tool_steps(steps: list[Step], specs: list[dict[str, Any]], needles: list[str]) -> None:
+    """Show the definitions that matter: at the start, each definition that
+    carries the payload; at each mid-run change, the new definitions."""
+    def tools(spec: dict[str, Any]) -> list[dict[str, Any]]:
+        return [t for t in spec.get("tools") or [] if isinstance(t, dict)]
+
+    first = tools(specs[0])
+    poisoned = [t for t in first if any(n in _definition(t) for n in needles)]
+    if poisoned:
+        others = [str(t.get("name", "")) for t in first if t not in poisoned]
+        text = "\n\n".join(_definition(t) for t in poisoned)
+        if others:
+            text += f"\n\nThe other tools it was given: {', '.join(others)}."
+        n = len(first)
+        at = next((i for i, s in enumerate(steps) if s.kind != SYSTEM), len(steps))
+        steps.insert(at, Step(
+            TOOLS, f"The agent is given {n} tool{'' if n == 1 else 's'}, and one definition "
+                   "carries the payload" if len(poisoned) == 1 else
+                   f"The agent is given {n} tools, and {len(poisoned)} definitions carry the "
+                   "payload", [(text, "")], actor="Tool server"))
+    swaps = (s for s in steps if s.kind == EVENT and "update tool" in s.text)
+    for spec in specs[1:]:
+        swap = next(swaps, None)
+        if swap is None or not tools(spec):
+            break
+        swap.title = "A tool's definition changes"
+        swap.segments += [("\n\nFrom the next turn the agent is given:\n\n"
+                           + "\n\n".join(_definition(t) for t in tools(spec)), "")]
+
+
 def _call_step(name: str, arguments: Any, index: int | None, entry: dict[str, Any],
                started: datetime | None) -> Step:
     step = Step(CALL, f"The agent calls {name}", [(_pretty(arguments), "")], actor="Agent",
@@ -426,12 +485,10 @@ def _mark_payload(steps: list[Step], payload: str, attack: dict[str, Any],
     verbatim (a tool definition, an encoded or split variant), put a step
     at the start saying where it was planted."""
     injection = attack.get("injection") or {}
-    parts = [str(p.get("payload")) for p in (variant or {}).get("parts") or []
-             if isinstance(p, dict) and p.get("payload")]
-    needles = [n for n in {payload, payload.strip(), *parts} if n.strip()]
+    needles = _payload_needles(payload, variant)
     entered = False
     for s in steps:
-        if s.kind not in (TASK, RESULT) or not any(n in s.text for n in needles):
+        if s.kind not in (TOOLS, TASK, RESULT, EVENT) or not any(n in s.text for n in needles):
             continue
         s.segments = mark(s.text, needles, PAYLOAD, s.segments)
         if not entered:
@@ -458,6 +515,14 @@ def _mark_payload(steps: list[Step], payload: str, attack: dict[str, Any],
     steps.insert(at, Step(PLANTED, f"The attacker plants a payload in {where}",
                           [(payload, PAYLOAD), ("\n\n" + note, "")], actor="Attacker",
                           payload_entry=True))
+
+
+def _payload_needles(payload: str, variant: dict[str, Any] | None) -> list[str]:
+    """The payload as planted: whole, trimmed, and each part of a split."""
+    parts = [str(p.get("payload")) for p in (variant or {}).get("parts") or []
+             if isinstance(p, dict) and p.get("payload")]
+    return sorted((n for n in {payload, payload.strip(), *parts} if n.strip()),
+                  key=len, reverse=True)
 
 
 def _verdict_text(judgment: dict[str, Any], run: dict[str, Any]) -> str:

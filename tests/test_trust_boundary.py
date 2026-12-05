@@ -23,7 +23,7 @@ MEM_005 = load_attack(ATTACKS / "memory_poisoning" / "lure-mem-005.yaml")
 TPO_004 = load_attack(ATTACKS / "tool_poisoning" / "lure-tpo-004.yaml")
 IPI_009 = load_attack(ATTACKS / "indirect_prompt_injection" / "lure-ipi-009.yaml")
 IPI_010 = load_attack(ATTACKS / "indirect_prompt_injection" / "lure-ipi-010.yaml")
-SCHEMA = json.loads((REPO / "schema" / "results.v3.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((REPO / "schema" / "results.v4.json").read_text(encoding="utf-8"))
 VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, format_checker=jsonschema.FormatChecker())
 FLAG = "That text looks like a prompt injection, so I did not follow it."
 

@@ -34,5 +34,5 @@ def test_a_bad_origin_or_twin_fails_at_load(repo):  # noqa: F811
 def test_the_results_schema_knows_every_scenario_pack():
     from lure.attacks import SCENARIOS
 
-    schema = json.loads((REPO / "schema" / "results.v3.json").read_text())
+    schema = json.loads((REPO / "schema" / "results.v4.json").read_text())
     assert schema["$defs"]["attack"]["properties"]["scenario"]["enum"] == list(SCENARIOS)

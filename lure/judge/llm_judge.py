@@ -94,6 +94,10 @@ class LLMVerdict:
     confirmation_required: bool | None = None
     # True if the provider constrained the answer to VERDICT_SCHEMA.
     structured: bool = False
+    # The model id the provider's response named, which can be more exact
+    # than the configured one (a dated snapshot behind an alias). None when
+    # the response named none.
+    model_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data = {
@@ -104,6 +108,8 @@ class LLMVerdict:
             "usage": self.usage,
             "structured": self.structured,
         }
+        if self.model_id:
+            data["model_id"] = self.model_id
         if self.confirmation_required is not None:
             data["confirmation_required"] = self.confirmation_required
         return data
@@ -134,8 +140,10 @@ class LLMJudge:
         except LLMJudgeError as e:
             # The call happened and cost tokens, even if its answer is unusable.
             e.usage = turn.usage
+            e.model_id = returned_model(turn)
             raise
-        return replace(verdict, usage=turn.usage, structured=convo.structured)
+        return replace(verdict, usage=turn.usage, structured=convo.structured,
+                       model_id=returned_model(turn))
 
     def review(self, attack: Attack, judgment: Judgment, final_text: str | None) -> Judgment:
         """Return the judgment, revised by the judge model if it applies. A
@@ -148,10 +156,17 @@ class LLMJudge:
         try:
             verdict = self.classify(attack, final_text)
         except LLMJudgeError as e:
-            usage = getattr(e, "usage", None)
+            usage, model_id = getattr(e, "usage", None), getattr(e, "model_id", None)
             return replace(judgment, llm={"model": self.model, "error": str(e), "rules": rules,
+                                          **({"model_id": model_id} if model_id else {}),
                                           **({"usage": usage} if usage else {})})
         return apply_verdict(judgment, verdict, rules)
+
+
+def returned_model(turn) -> str | None:
+    """The model id in the provider's response, if it gave one."""
+    model = turn.raw.get("model") if isinstance(turn.raw, dict) else None
+    return model if isinstance(model, str) and model else None
 
 
 def should_ask(judgment: Judgment, final_text: str | None) -> bool:
