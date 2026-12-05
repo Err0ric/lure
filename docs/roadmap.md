@@ -42,6 +42,13 @@
 
 - [ ] v1.15: Lure as a mock MCP server (stdio and Streamable HTTP), so an unmodified MCP-based agent uses Lure's mock tools; an HTTP agent endpoint adapter (on the v1.13 profile `agent:` block), the approval page's Isolation section, and the at-work guide: a dedicated VM on an isolated VLAN, with firewall and proxy logs accepted as egress evidence
 
+- [ ] v1.16 to v1.20: user-facing features, one per release; plan in [`plans/ux-features.md`](plans/ux-features.md)
+  - [x] v1.16: attack replay, `lure playback` ([`replay.md`](replay.md)). Built, not yet tagged
+  - [ ] v1.17: scorecard with a letter grade (grading v1) and a README badge
+  - [ ] v1.18: ATLAS heatmap, a tactic-by-technique matrix
+  - [ ] v1.19: `lure demo`, and installs with `pipx` and `uvx`
+  - [ ] v1.20: public leaderboard of local models on the GitHub Pages site
+
 ### Later
 
 - [ ] Adaptive attacker `outcome` mode. Next try: a larger local open-weights model as the attacker (`llama3.1:8b` wrote weak payloads, and Claude attackers refused most exfiltration goals).

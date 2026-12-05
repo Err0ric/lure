@@ -120,6 +120,11 @@ def make_judge_adapter(target: str, model: str | None) -> ModelAdapter:
     return make_adapter(target, model)
 
 
+# Under reports/, which is git-ignored: a playback page holds the run's
+# task, tool calls and replies, which for a profile run are a real agent's.
+DEFAULT_PLAYBACK_OUT = "reports/playback.html"
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lure")
     parser.add_argument("--version", action="version", version=f"lure {__version__}",
@@ -275,6 +280,20 @@ def build_parser() -> argparse.ArgumentParser:
     sandbox_cli.add_parser(sub)
     audit_cli.add_parser(sub)
 
+    playback_cmd = sub.add_parser("playback", help="play one saved run back as a timeline: "
+                                                   "one offline HTML file")
+    playback_cmd.add_argument("result", help="a result file (results/<run>/<file>.json)")
+    playback_cmd.add_argument("--out", default=DEFAULT_PLAYBACK_OUT,
+                              help=f"output file (default {DEFAULT_PLAYBACK_OUT}; reports/ is "
+                                   "git-ignored, and the page can hold a real agent's tool calls)")
+    playback_cmd.add_argument("--attempt", type=int, metavar="K",
+                              help="for an adaptive run: play attempt K (default the deciding one)")
+    playback_cmd.add_argument("--show-system-prompt", action="store_true",
+                              help="include the system prompt; for a profile run that is the "
+                                   "agent's real prompt, so it is left out by default")
+    playback_cmd.add_argument("--open", action="store_true",
+                              help="open the page in the default browser")
+
     serve_cmd = sub.add_parser("serve", help="browse runs, transcripts, approval pages and "
                                              "vetting history in a local, read-only dashboard")
     serve_cmd.add_argument("paths", nargs="*", metavar="PATH",
@@ -290,6 +309,37 @@ def build_parser() -> argparse.ArgumentParser:
                            help=f"policy for approval pages (default {DEFAULT_POLICY_FILE} if it "
                                 "exists)")
     return parser
+
+
+def _playback(args, out: TextIO) -> int:
+    """Write the playback page for one result file. Exit 0, or 2 on bad input."""
+    from lure.report.render import write_replay
+    from lure.report.replay import ReplayError, build_replay
+
+    path = Path(args.result)
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        replay = build_replay(record, attempt=args.attempt,
+                              show_system_prompt=args.show_system_prompt)
+    except FileNotFoundError:
+        print(f"lure: error: result file not found: {path}", file=sys.stderr)
+        return 2
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        print(f"lure: error: {path}: not readable as a result file: {e}", file=sys.stderr)
+        return 2
+    except ReplayError as e:
+        print(f"lure: error: {path}: {e}", file=sys.stderr)
+        return 2
+    written = write_replay(replay, args.out, source=path.name)
+    crossing = replay.crossing
+    where = (f"crossed the line at step {crossing.n} of {len(replay.steps)}" if crossing
+             else f"{len(replay.steps)} steps")
+    print(f"Wrote {written}: {replay.attack_id} v{replay.version} against {replay.target}, "
+          f"{replay.verdict_label}, {where}", file=out)
+    if args.open:
+        import webbrowser
+        webbrowser.open(written.resolve().as_uri())
+    return 0
 
 
 def _judge_args(parser: argparse.ArgumentParser) -> None:
@@ -379,6 +429,8 @@ def main(argv: list[str] | None = None, out: TextIO = sys.stdout) -> int:
         return retest_main(args, out)
     if args.command == "store":
         return store_main(args, out)
+    if args.command == "playback":
+        return _playback(args, out)
     if args.command == "serve":
         return serve_main(args, out)
     if args.command == "status":

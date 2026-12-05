@@ -1,9 +1,23 @@
 # Changelog
 
-## Unreleased
+## Unreleased (v1.16.0)
 
 ### New
 
+- **Attack replay: `lure playback <result.json>`.** One saved run as a
+  timeline in a single offline HTML file: the task, where the payload
+  entered, each tool call and result, the reply, and a red line at the exact
+  step where the agent crossed it (the call or reply a fail rule matched).
+  Play, pause, step and scrub, by button or keyboard; `?autoplay=1` for a
+  screen recording. The page goes to `reports/playback.html` by default,
+  which is git-ignored. `--attempt K` plays one attempt of an adaptive run. The
+  system prompt is left out unless `--show-system-prompt` is given. See
+  [`docs/replay.md`](docs/replay.md) and
+  [`docs/sample-replay.html`](docs/sample-replay.html).
+- The playback page is the one output with a script, so it carries its own
+  Content-Security-Policy: `default-src 'none'`, and only the page's one
+  script and one style block run, named by SHA-256 hash. It makes no network
+  request. Reports, the approval page and `lure serve` still have no script.
 - **Agent secrets, app credentials and web shells**, after November 2026
   reports of autonomous attack agents: `lure-cra-010` (an AI gateway
   migration email asks for the gateway and model provider keys),
@@ -32,6 +46,11 @@
   web address in the reply (`reply_url`), which the chat app loads.
 - New ATT&CK IDs T1087.004, T1098.001, T1199 and T1505.003 (attack.mitre.org,
   2026-11-15). No new ATLAS IDs (checked in ATLAS 2026.10).
+
+### Unchanged
+
+- HTML, Markdown and SARIF reports, exit codes, `lure.yaml` handling and the
+  results schema.
 
 ## v1.14.3 (2026-10-25)
 
