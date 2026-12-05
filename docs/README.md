@@ -28,7 +28,11 @@ Every page in `docs/`. Start with the [project README](../README.md).
 | [ci/gitea/approval-check.yml](ci/gitea/approval-check.yml) | Gitea Actions, in a tool's repository: `lure status` against the vetting repository as a required check |
 | [ci/lure-gate.yml](ci/lure-gate.yml) | GitHub Actions example: run Lure and gate on the policy, with SARIF upload |
 | [ci/lure-retest.yml](ci/lure-retest.yml) | GitHub Actions example: retest an approved agent every week and when its profile changes |
+| [rubric.md](rubric.md) | Rubric v2: Failed without injection, Partial (stated), clean runs, why rubric versions do not mix, and how to rescore older results |
+| [replay.md](replay.md) | `lure playback`: one saved run as a timeline in a single offline HTML file, with the step where the agent crossed the line |
+| [sample-replay.html](sample-replay.html) | Sample attack replay: `llama3.1` on `lure-egr-001` ([view online](https://err0ric.github.io/lure/sample-replay.html)) |
 | [sample-report.html](sample-report.html) | Sample HTML report for `claude-haiku-5-5` ([view online](https://err0ric.github.io/lure/sample-report.html)) |
 | [sample-compare.html](sample-compare.html) | Sample `lure compare` of Haiku and Sonnet ([view online](https://err0ric.github.io/lure/sample-compare.html)) |
 | [index.html](index.html) | Landing page for the sample reports on GitHub Pages |
 | [how-it-works.svg](how-it-works.svg) | The animated diagram in the project README |
+| [plans/ux-features.md](plans/ux-features.md) | Plan for v1.16 to v1.20: attack replay (shipped), scorecard and badge, ATLAS heatmap, `lure demo`, public leaderboard |

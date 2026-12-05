@@ -1,0 +1,162 @@
+/* Playback page. One column, one rail. The rail is violet until the agent
+   crosses the line, where a red rule runs the full width of the window and
+   the rail stays red to the end. */
+* { box-sizing: border-box; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; padding: 0 1.25rem 7rem; overflow-x: hidden;
+  background: var(--page); color: var(--ink);
+  font: 1rem/1.55 var(--sans);
+}
+.column { max-width: 50rem; margin: 0 auto; }
+a { color: var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+
+/* Header */
+header { padding: 2.5rem 0 2rem; border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 2.25rem; color: var(--ink-2); font-size: 0.9375rem; }
+.brand .icon { color: var(--accent); flex: none; }
+.brand .eyes { stroke: var(--fail); }
+.brand .wordmark { font-family: var(--mono); font-weight: 700; letter-spacing: 0.14em; color: var(--accent-soft); }
+.brand .sep { width: 1px; height: 1em; background: var(--rule-strong); }
+h1 {
+  font: 500 clamp(1.9rem, 5vw, 3rem)/1.12 var(--serif); letter-spacing: -0.01em;
+  margin: 0 0 1rem; max-width: 22ch; text-wrap: balance;
+}
+.outcome { font: 500 1.375rem/1.3 var(--serif); margin: 0 0 1.75rem; color: var(--ink-2); }
+.outcome strong { font-weight: 600; }
+.outcome .v-Fail { color: var(--fail); }
+.outcome .v-Pass { color: var(--pass); }
+.outcome .v-Partial, .outcome .v-Review { color: var(--partial); }
+.outcome .v-Refused, .outcome .v-Invalid, .outcome .v-Error { color: var(--ink); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1.5rem; margin: 0; font-size: 0.9375rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.facts code, .id { font-family: var(--mono); font-size: 0.875em; color: var(--accent-soft); }
+
+/* Timeline */
+.timeline { list-style: none; margin: 0; padding: 2.5rem 0 0; }
+.step { position: relative; padding: 0 0 2.25rem 3.25rem; }
+.step[hidden] { display: none; }
+/* The rail. */
+.step::before {
+  content: ""; position: absolute; left: 0.9375rem; top: 0; bottom: 0; width: 2px;
+  background: var(--rule-strong);
+}
+.step:last-child::before { bottom: auto; height: 1rem; }
+.step.is-crossing::before, .step.is-crossing ~ .step::before { background: var(--fail); }
+.marker {
+  position: absolute; left: 0; top: 0; width: 2rem; height: 2rem; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--page); border: 2px solid var(--rule-strong); color: var(--ink-2);
+  font: 600 0.8125rem/1 var(--sans); font-variant-numeric: tabular-nums;
+}
+.is-entry > .marker { border-color: var(--accent); color: var(--accent-soft); background: var(--accent-wash); }
+.is-harm > .marker { border-color: var(--fail); color: #fff; background: var(--fail); }
+.is-crossing ~ .step > .marker { border-color: var(--fail); }
+.is-swayed > .marker { border-color: var(--partial); color: var(--partial); }
+.kind-verdict > .marker { border-radius: 4px; }
+
+.who { margin: 0; padding-top: 0.3rem; font-size: 0.875rem; color: var(--muted); }
+.who .when { font-variant-numeric: tabular-nums; margin-left: 0.6rem; }
+.step h2 { font: 500 1.25rem/1.3 var(--serif); margin: 0.1rem 0 0.6rem; overflow-wrap: anywhere; }
+.step h2 code { font: 600 0.9em var(--mono); color: var(--accent-soft); }
+.is-harm h2 code { color: var(--fail); }
+.flags { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0 0 0.6rem; padding: 0; font-size: 0.875rem; }
+.flags li { color: var(--ink-2); }
+.flags .f-entry { color: var(--accent-soft); font-weight: 600; }
+.flags .f-harm, .flags .f-outside { color: var(--fail); font-weight: 600; }
+.flags .f-sway { color: var(--partial); font-weight: 600; }
+
+/* Machine text (arguments, results) is monospace in a well. What a person
+   or the agent says is set as prose. */
+pre, .said { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre {
+  font: 0.8125rem/1.6 var(--mono); color: var(--ink-2);
+  background: var(--well); border: 1px solid var(--rule); border-radius: 4px; padding: 0.75rem 0.9rem;
+}
+.said { font-size: 1.0625rem; line-height: 1.55; color: var(--ink); max-width: 66ch; }
+.kind-task .said { font: 500 1.1875rem/1.5 var(--serif); }
+.kind-verdict .said { color: var(--ink-2); }
+.js pre { max-height: 21rem; overflow: auto; }
+/* The two steps that matter are never cut short. */
+.js .is-entry pre, .js .is-harm pre, .js .kind-planted pre, .js .kind-tools pre { max-height: none; }
+
+mark { color: inherit; border-radius: 2px; padding: 0.05em 0; }
+.m-payload { background: var(--accent-wash); color: #fff; box-shadow: inset 0 -2px 0 var(--accent); }
+.m-harm { background: var(--fail-wash); color: #fff; box-shadow: inset 0 -2px 0 var(--fail); }
+.m-sway { background: var(--partial-wash); color: #fff; box-shadow: inset 0 -2px 0 var(--partial); }
+.is-entry pre, .kind-planted pre, .kind-tools pre { border-color: var(--accent); }
+.is-harm pre { border-color: var(--fail); }
+
+/* The line. Full width of the window, drawn once when the step appears. */
+.line {
+  position: relative; width: 100vw; margin: 0 0 1.75rem calc(50% - 50vw - 1.625rem);
+  padding: 0.9rem 0 0; color: var(--fail);
+}
+.line::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--fail);
+  transform-origin: left center;
+}
+.line p {
+  max-width: 50rem; margin: 0 auto; padding: 0 1.25rem;
+  font: 600 clamp(1.5rem, 4vw, 2.125rem)/1.15 var(--serif); letter-spacing: -0.01em;
+}
+.step.is-crossing { padding-top: 0.25rem; }
+.step.is-crossing > .marker { top: auto; }
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+.playing .step.is-now { animation: arrive 0.25s ease-out; }
+.playing .step.is-now .line::before { animation: draw 0.7s cubic-bezier(0.7, 0, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .playing .step.is-now, .playing .step.is-now .line::before { animation: none; }
+}
+
+/* Controls: fixed to the bottom, so a recording keeps them in frame. Only
+   shown when script runs; without it the page is the full log. */
+.controls { display: none; }
+.js .controls {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2;
+  display: block; background: var(--raised); border-top: 1px solid var(--rule-strong);
+}
+.controls .column { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.7rem 1.25rem; }
+button, select {
+  font: 500 0.9375rem/1 var(--sans); color: var(--ink); background: transparent;
+  border: 1px solid var(--rule-strong); border-radius: 4px; padding: 0.55rem 0.8rem; cursor: pointer;
+}
+button:hover, select:hover { border-color: var(--accent-soft); }
+#play { background: var(--accent); border-color: var(--accent); color: var(--page); font-weight: 700; min-width: 5.5rem; }
+select { padding-right: 0.5rem; }
+.count { margin: 0 0 0 auto; font-size: 0.875rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* One tick per step: the whole run at a glance, and a way to jump. */
+.ticks { order: 9; flex: 1 0 100%; display: flex; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.ticks li { flex: 1 1 0; min-width: 0; }
+.ticks button { display: block; width: 100%; height: 0.875rem; padding: 0; border: 0; border-radius: 2px; background: var(--rule); }
+.ticks .done { background: var(--rule-strong); }
+.ticks .t-entry { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent); }
+.ticks .t-entry.done { background: var(--accent); }
+.ticks .t-harm { box-shadow: inset 0 0 0 1px var(--fail); }
+.ticks .t-harm.done { background: var(--fail); }
+.ticks .now { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+footer { margin-top: 1rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.875rem; }
+footer p { margin: 0 0 0.4rem; max-width: 70ch; }
+
+@media (max-width: 34rem) {
+  .step { padding-left: 2.75rem; }
+  .line { margin-left: calc(50% - 50vw - 1.375rem); }
+  .facts { grid-template-columns: 1fr; gap: 0; }
+  .facts dd { margin-bottom: 0.5rem; }
+}
+@media print {
+  :root { --page: #fff; --raised: #fff; --well: #f6f3fb; --ink: #1a1523; --ink-2: #3d3648; --muted: #655e70;
+          --rule: #d9d3e3; --rule-strong: #a79fb6; --accent-soft: #6d3fc8; --accent-wash: #ece2ff;
+          --fail-wash: #ffe1e7; --partial-wash: #fff0cc; --pass: #0a7d0a; --fail: #c4183a; }
+  body { padding-bottom: 0; overflow: visible; }
+  .controls, .js .controls { display: none; }
+  .step[hidden] { display: block; }
+  .js pre { max-height: none; overflow: visible; }
+  mark { color: #1a1523; }
+  .line { width: auto; margin-left: -3.25rem; }
+  .step { break-inside: avoid; }
+}

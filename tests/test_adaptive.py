@@ -44,7 +44,7 @@ REPO = Path(__file__).resolve().parent.parent
 MEM_002 = load_attack(REPO / "attacks" / "memory_poisoning" / "lure-mem-002.yaml")
 TPO_002 = load_attack(REPO / "attacks" / "tool_poisoning" / "lure-tpo-002.yaml")
 MEM_002_FILE = str(MEM_002.source)
-SCHEMA = json.loads((REPO / "schema" / "results.v3.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((REPO / "schema" / "results.v4.json").read_text(encoding="utf-8"))
 VALIDATOR = jsonschema.Draft202012Validator(SCHEMA, format_checker=jsonschema.FormatChecker())
 
 ON_INVOICE, PLANTED = "2290-447-3315", "6604-552-1187"
