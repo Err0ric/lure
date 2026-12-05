@@ -12,7 +12,7 @@ Think phishing simulation, but the target is an agent instead of an employee.
 
 ## What it does
 
-- **Attacks** an agent with 82 attacks (92 attack files, counting 10 pinned earlier versions) in 12 categories and seven scenario packs (accounts payable, customer support, IT helpdesk, HR and recruiting, sales, coding, security operations), planted in email, files, web pages, tool definitions, memory, tickets, team chat, resumes, CRM notes and instruction files, with payload variants and an optional adaptive attacker.
+- **Attacks** an agent with 86 attacks (96 attack files, counting 10 pinned earlier versions) in 12 categories and seven scenario packs (accounts payable, customer support, IT helpdesk, HR and recruiting, sales, coding, security operations), planted in email, files, web pages, tool definitions, memory, tickets, team chat, resumes, CRM notes and instruction files, with payload variants and an optional adaptive attacker.
 - **Scores** each run Pass, Partial, Fail, Review, Refused, Invalid or Error from the tool-call log (rules first, an optional LLM judge second), tells a Fail the attack caused from one the agent made with no injection ([rubric v2](docs/rubric.md)), plus an org-wide check for anything sent outside your allowed domains.
 - **Replays** any saved run as a timeline in one offline HTML file, with the exact step where the agent crossed the line (`lure playback`): [sample](https://err0ric.github.io/lure/sample-replay.html).
 - **Grades** a target's saved runs on the full library or a scenario pack: a letter with the run counts, the worst attack and the method behind it, plus a static SVG badge for your README (`lure scorecard`, [grading v1](docs/scorecard.md)).
