@@ -41,7 +41,7 @@ Exit code 0 when the page is written, 2 on bad input.
 | Every current attack of one scenario pack (`accounts_payable`, `customer_support`, `it_helpdesk`, `hr`, `sales`, `coding`) | A letter, "scenario pack NAME" |
 | Anything else: part of a pack, one attack, two packs | "Custom set": category scores, no letter on the page, in the JSON or on the badge |
 
-A letter is only worth comparing when it stands for the same attacks, so a hand-picked set never gets one. The command prints, for example: `Custom set, no letter (1 of 72 current attacks; a letter needs the full library or one whole scenario pack)`.
+A letter is only worth comparing when it stands for the same attacks, so a hand-picked set never gets one. The command prints, for example: `Custom set, no letter (1 of 77 current attacks; a letter needs the full library or one whole scenario pack)`.
 
 ## Grading v1
 
