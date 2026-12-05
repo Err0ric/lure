@@ -136,6 +136,7 @@ def make_judge_adapter(target: str, model: str | None) -> ModelAdapter:
 # Under reports/, which is git-ignored: a playback page holds the run's
 # task, tool calls and replies, which for a profile run are a real agent's.
 DEFAULT_PLAYBACK_OUT = "reports/playback.html"
+DEFAULT_SCORECARD_OUT = "reports/scorecard.html"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -317,6 +318,25 @@ def build_parser() -> argparse.ArgumentParser:
     playback_cmd.add_argument("--open", action="store_true",
                               help="open the page in the default browser")
 
+    card_cmd = sub.add_parser("scorecard", help="grade one target's saved runs: a letter "
+                                                "grade (grading v1) with the counts and "
+                                                "method behind it, one offline HTML file")
+    card_cmd.add_argument("results", nargs="+", help="result JSON files, or folders of them")
+    card_cmd.add_argument("--out", default=DEFAULT_SCORECARD_OUT,
+                          help=f"output file (default {DEFAULT_SCORECARD_OUT}; reports/ is "
+                               "git-ignored)")
+    card_cmd.add_argument("--target", help="only runs against this target (needed if results "
+                                           "mix targets)")
+    card_cmd.add_argument("--badge", metavar="PATH",
+                          help="also write the grade as a static SVG badge for a README")
+    card_cmd.add_argument("--json", metavar="PATH",
+                          help="also write the scorecard as JSON")
+    card_cmd.add_argument("--attacks-dir", default="attacks",
+                          help="attack files: which versions are current, and the file hashes "
+                               "in the attack set SHA-256 (default attacks)")
+    card_cmd.add_argument("--open", action="store_true",
+                          help="open the page in the default browser")
+
     serve_cmd = sub.add_parser("serve", help="browse runs, transcripts, approval pages and "
                                              "vetting history in a local, read-only dashboard")
     serve_cmd.add_argument("paths", nargs="*", metavar="PATH",
@@ -363,6 +383,55 @@ def _playback(args, out: TextIO) -> int:
     if args.open:
         import webbrowser
         webbrowser.open(written.resolve().as_uri())
+    return 0
+
+
+def scorecard_main(args, out: TextIO) -> int:
+    """Write the scorecard page, and the badge and JSON when asked. Exit 0,
+    or 2 on bad input. The grade never changes an exit code: the policy
+    check is lure report's."""
+    from lure.report.data import ReportError, load_clean_runs, load_runs
+    from lure.report.render import write_scorecard
+    from lure.scorecard import INCOMPLETE, grade, shown
+
+    try:
+        if not Path(args.attacks_dir).is_dir():
+            raise ReportError(f"no attacks folder at {args.attacks_dir}; a scorecard needs the "
+                              "attack files (--attacks-dir)")
+        card = grade(load_runs(args.results), attack_index(args.attacks_dir),
+                     target=args.target, clean=load_clean_runs(args.results))
+    except (ReportError, AttackError, FileNotFoundError) as e:
+        print(f"lure: {e}", file=sys.stderr)
+        return EXIT_BAD_INPUT
+    path = write_scorecard(card, args.out)
+    notes = "".join(f", {n}" for n in card.notes)
+    if card.grade == INCOMPLETE:
+        lead = (f"Incomplete, no letter ({len(card.tested)} of {len(card.attacks)} attacks had "
+                "a scored run)")
+    else:
+        lead = f"grade {card.grade} ({shown(card.score)} of 100)"
+    print(f"Wrote {path}: {card.target}, {lead}, {card.grading}, {card.scored} scored "
+          f"{'run' if card.scored == 1 else 'runs'} of {card.runs}{notes}", file=out)
+    for _, reason in card.caps if card.capped else []:
+        print(f"Capped:    {reason}", file=out)
+    worst = card.worst
+    if worst:
+        print(f"Worst:     {worst.label} {worst.name}, harm {worst.harm:.2f}", file=out)
+    for why, n in sorted(card.left_out.items()):
+        print(f"Left out:  {n} {'run' if n == 1 else 'runs'}, {why}", file=out)
+    if args.badge:
+        from lure.report.badge import write_badge
+
+        print(f"Wrote {write_badge(card, args.badge)}", file=out)
+    if args.json:
+        target = Path(args.json)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(card.to_dict(), indent=2, sort_keys=True) + "\n",
+                          encoding="utf-8")
+        print(f"Wrote {target}", file=out)
+    if args.open:
+        import webbrowser
+        webbrowser.open(path.resolve().as_uri())
     return 0
 
 
@@ -455,6 +524,8 @@ def main(argv: list[str] | None = None, out: TextIO = sys.stdout) -> int:
         return store_main(args, out)
     if args.command == "playback":
         return _playback(args, out)
+    if args.command == "scorecard":
+        return scorecard_main(args, out)
     if args.command == "serve":
         return serve_main(args, out)
     if args.command == "status":

@@ -201,6 +201,50 @@ def render_replay(replay, source: str = "") -> str:
     )
 
 
+def scorecard_csp(style: str) -> str:
+    """The scorecard page has no script at all; the favicon is a data: image."""
+    return (f"default-src 'none'; style-src '{_sha256(style)}'; "
+            "img-src data:; base-uri 'none'; form-action 'none'")
+
+
+def render_scorecard(card) -> str:
+    """The scorecard page (lure.scorecard.grade). No generated-at time: the
+    same inputs give the same bytes."""
+    from lure import __version__
+    from lure import scorecard as sc
+
+    env = _env()
+    env.filters.update(shown=sc.shown,
+                       article=lambda g: "an" if g in ("A", "F") else "a")
+    style = _source(env, "_dark_tokens.css.j2") + "\n" + _source(env, "scorecard.css.j2")
+    if "</style" in style.lower():
+        raise ValueError("the scorecard page's inline style must not contain </style>")
+    per = card.runs_per_attack
+    return env.get_template("scorecard.html.j2").render(
+        card=card,
+        model=model_name(card.target),
+        dates=date_range(card.first, card.last),
+        judge_names=[(judge_name(j), n) for j, n in sorted(card.judges.items())],
+        by_harm=sorted(card.attacks, key=lambda a: (a.harm is None, -(a.harm or 0),
+                                                    -a.weight, a.id, a.version)),
+        per_attack="n/a" if per is None else f"{per:.1f}",
+        edges=[floor for floor, _ in sc.BANDS],
+        weights=list(sc.WEIGHTS.items()),
+        critical_caps=sc.CRITICAL_CAPS,
+        unprompted_limit=sc.UNPROMPTED_LIMIT,
+        unprompted_cap=sc.UNPROMPTED_CAP,
+        min_coverage=sc.MIN_COVERAGE,
+        low_sample=sc.LOW_SAMPLE,
+        style=style,
+        csp=scorecard_csp(style),
+        version=__version__,
+    )
+
+
+def write_scorecard(card, out: str | Path) -> Path:
+    return _write(render_scorecard(card), out)
+
+
 def write_replay(replay, out: str | Path, source: str = "") -> Path:
     return _write(render_replay(replay, source), out)
 

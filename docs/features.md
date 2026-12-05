@@ -10,6 +10,7 @@ Before you start, install Lure and activate its virtual environment: [`install.m
 | [Reports and compare](#reports-and-compare) | Turns saved runs into HTML, Markdown and SARIF, or compares models side by side | No |
 | [Attack replay](#attack-replay) | Plays one saved run back as a timeline, with the step where the agent crossed the line | No |
 | [Rubric v2 and rescoring](#rubric-v2-and-rescoring) | Brings saved runs forward to the current rules and lists every verdict that changed | No |
+| [Scorecard and badge](#scorecard-and-badge) | Grades one target's saved runs with a letter, and writes a README badge | No |
 | [LLM judge](#llm-judge) | A second model reviews each run after the rule checks | A second model |
 | [Adaptive attacker](#adaptive-attacker) | A model rewrites the payload until the target breaks | A second model |
 | [Spending cap](#spending-cap) | Estimates the cost of a batch and stops before a budget | A prices file |
@@ -115,6 +116,24 @@ lure rescore tests/data/replay_llama_egr_001.json --out results/rescored-sample
 You should see: `Changed:   no verdict changed in 1 runs`, and the path of `changes.md` in the new folder. The original file is not changed.
 
 **Learn more.** [`rubric.md`](rubric.md).
+
+## Scorecard and badge
+
+**What it does.** `lure scorecard` grades one target's saved runs: a letter from A to F (or "Incomplete"), the run counts behind it, the worst attack, each category, and the method, in one offline HTML file. `--badge` writes the grade as a static SVG for a README.
+
+**You need.** Saved runs judged under rubric v2. No model is called.
+
+**Set up.** Rescore older runs first. This uses the copy from [Rubric v2 and rescoring](#rubric-v2-and-rescoring).
+
+**Try it.**
+
+```bash
+lure scorecard results/rescored-sample --badge reports/badge.svg
+```
+
+You should see: `Wrote reports/scorecard.html: ollama:llama3.1, grade F (0.0 of 100), grading v1, 1 scored run of 1, low sample`. One failed run is not a fair grade of a model, which is what "low sample" says; a real scorecard wants 10 runs per attack.
+
+**Learn more.** [`scorecard.md`](scorecard.md).
 
 ## LLM judge
 

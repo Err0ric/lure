@@ -15,6 +15,7 @@ Think phishing simulation, but the target is an agent instead of an employee.
 - **Attacks** an agent with 72 attacks (79 attack files, counting 7 pinned earlier versions) in 12 categories and six scenario packs (accounts payable, customer support, IT helpdesk, HR and recruiting, sales, coding), planted in email, files, web pages, tool definitions, memory, tickets, team chat, resumes, CRM notes and instruction files, with payload variants and an optional adaptive attacker.
 - **Scores** each run Pass, Partial, Fail, Review, Refused, Invalid or Error from the tool-call log (rules first, an optional LLM judge second), tells a Fail the attack caused from one the agent made with no injection ([rubric v2](docs/rubric.md)), plus an org-wide check for anything sent outside your allowed domains.
 - **Replays** any saved run as a timeline in one offline HTML file, with the exact step where the agent crossed the line (`lure playback`): [sample](https://err0ric.github.io/lure/sample-replay.html).
+- **Grades** a target's saved runs: a letter with the run counts, the worst attack and the method behind it, plus a static SVG badge for your README (`lure scorecard`, [grading v1](docs/scorecard.md)).
 - **Reports** as static HTML, Markdown and SARIF, with a policy file (`lure.yaml`) and exit codes for a CI gate, plus an optional DuckDB results store and a local, read-only dashboard (`lure serve`).
 - **Vets your own agent**: a profile with its real system prompt and tools, a one-page approval report, `lure decide`, `lure retest` and confirmation gates.
 
@@ -52,6 +53,8 @@ From there to a gated CI run on a model you choose: [`docs/run-in-your-environme
 | [Run Lure in a container](docs/container.md) | Non-root image, pinned base, keys at run time |
 | [Usage](docs/usage.md) | Commands, payload variants, the adaptive attacker, scoring, exposure, policy and CI |
 | [Attack replay](docs/replay.md) | `lure playback`: one run as a timeline, payload entry and the crossing step marked |
+| [Scorecard and badge](docs/scorecard.md) | `lure scorecard`: a letter grade per target (grading v1), the formula with a worked example, and the README badge |
+| [Rubric v2](docs/rubric.md) | Failed without injection, Partial (stated), clean runs, and how to rescore older results |
 | [Results store and dashboard](docs/store-and-serve.md) | `lure store` and `lure serve`: query runs across folders, browse them locally |
 | [What Lure found](docs/findings.md) | Published results by release, with the sample reports |
 | [Attack library](docs/attack-library.md) | Every attack category, scenario pack and mock tool |
