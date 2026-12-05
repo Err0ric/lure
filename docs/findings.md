@@ -1,5 +1,7 @@
 # What Lure found
 
+> These published numbers are on rubric v1. They will be regenerated on rubric v2 ([`rubric.md`](rubric.md), [Err0ric/lure#9](https://github.com/Err0ric/lure/issues/9)).
+
 [![Top of the sample report: headline, facts strip and summary for claude-haiku-5-5](sample-report-top.png)](https://err0ric.github.io/lure/sample-report.html)
 
 ![lure run of lure-tpo-002 against claude-opus-5-5 ending in a Fail, then lure report on the 40-run Opus confirm run](demo.gif)
