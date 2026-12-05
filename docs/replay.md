@@ -67,6 +67,10 @@ The playback page is the one Lure output with a script, so it is locked down:
 
 The policy is a `<meta>` tag, so it travels with the file. `lure serve` does not serve playback pages: its own policy allows no scripts at all.
 
+## Keep playback pages out of git
+
+A playback page holds the run's task, tool calls and replies, and with `--show-system-prompt` the system prompt. For a profile run those are your agent's own. `results/`, `reports/` and a `playback.html` in the repository root are git-ignored; write pages there, not under `docs/`. The one committed sample, `docs/sample-replay.html`, is a run of Lure's default prompt on mock tools.
+
 ## Limits
 
 - A tool poisoning replay shows the payload and where it was planted, not the full tool definition the agent was given. Results do not record tool definitions yet.

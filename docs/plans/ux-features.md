@@ -15,6 +15,17 @@
 | Leaderboard | One RTX 3080 (10 GB VRAM) on Ollama. Every row records model tag, quantization and hardware. The Invalid runs were looked into first (5.7). Runtime estimate in 5.8 |
 | Playback page | Fully offline, a strict inline Content-Security-Policy, no network access |
 
+Decisions on 2026-12-04, after the feature 1 review:
+
+| # | Decision |
+| --- | --- |
+| PyPI | The distribution name is `lure-harness`; the owner registers it. The command stays `lure` |
+| ATLAS | Approved: pin `v2026.11`, keep the Apache 2.0 notice, recheck every ID |
+| Ollama options | The adapter pins context size, temperature and seed, and every result file records them, before any leaderboard run |
+| Unique runs | Scorecard and leaderboard count each run once. A rescored copy never counts next to its original |
+| Before feature 2 | Two rubric questions must be settled first, because grading v1 depends on them: [Err0ric/lure#5](https://github.com/Err0ric/lure/issues/5) (Fails that happen before the payload is read) and [Err0ric/lure#6](https://github.com/Err0ric/lure/issues/6) (stated compliance without a tool call) |
+| Later | [Err0ric/lure#7](https://github.com/Err0ric/lure/issues/7): record tool definitions so playback can show a poisoned definition |
+
 Feature 1 choices made where the plan left a question open (say if any should change):
 
 | Question | Choice |
