@@ -680,6 +680,11 @@
             "null"
           ]
         },
+        "file_sha256": {
+          "description": "SHA-256 of the attack file at run time, so a scorecard can tell which text of the attack ran. Absent on a record rescored from a run that did not save one.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
         "fixtures_sha256": {
           "description": "SHA-256 of each fixture file at run time, by fixture name, so a replay can tell if one changed.",
           "type": "object",

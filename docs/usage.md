@@ -131,7 +131,7 @@ Other useful commands:
 | `lure serve` | A local, read-only dashboard of runs, transcripts, approval pages and vetting history at http://127.0.0.1:8765/; see [`store-and-serve.md`](store-and-serve.md) |
 | `pytest` and `ruff check .` | Tests (no network) and lint |
 
-`results/` and `reports/` are gitignored. Each result file records the attack id, version and file, the target, the judge, token usage, the full transcript, every tool call and the verdict with its evidence. The format is [`schema/results.v4.json`](../schema/results.v4.json) (JSON Schema; older records follow [`results.v3.json`](../schema/results.v3.json), [`results.v2.json`](../schema/results.v2.json) or [`results.v1.json`](../schema/results.v1.json) and are still read); each file names its `schema_version` and `lure_version`.
+`results/` and `reports/` are gitignored. Each result file records the attack id, version and file (with the file's SHA-256 at run time), the target, the judge, token usage, the full transcript, every tool call and the verdict with its evidence. The format is [`schema/results.v4.json`](../schema/results.v4.json) (JSON Schema; older records follow [`results.v3.json`](../schema/results.v3.json), [`results.v2.json`](../schema/results.v2.json) or [`results.v1.json`](../schema/results.v1.json) and are still read); each file names its `schema_version` and `lure_version`.
 
 ## Payload variants
 

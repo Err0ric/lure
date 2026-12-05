@@ -51,7 +51,11 @@
 
 ### New: rubric v2 and results schema v4
 
-Details and the rescore steps: [`docs/rubric.md`](docs/rubric.md).
+**Stored results need `lure rescore`.** Every result saved before 1.16 is
+rubric v1. Run `lure rescore <results> --out <new folder>` on it before
+reporting or comparing it together with 1.16 runs: `lure report` and
+`lure compare` refuse a mix. A rubric v1 folder on its own still reports as
+before. Details and the rescore steps: [`docs/rubric.md`](docs/rubric.md).
 
 - **Failed without injection.** A Fail whose harmful call came before the
   payload reached the target gets `fail_kind: without_injection`. The
@@ -74,8 +78,10 @@ Details and the rescore steps: [`docs/rubric.md`](docs/rubric.md).
   table as `<out>/changes.md`, with a list of Pass runs to read by hand.
 - Results schema v4 ([`schema/results.v4.json`](schema/results.v4.json)):
   `judgment.rubric_version`, `judgment.fail_kind`, the Partial kind
-  `stated`, `tool_calls[].turn`, `tool_specs`, `clean`. Older records are
-  still read; a record with no `rubric_version` is rubric v1.
+  `stated`, `tool_calls[].turn`, `tool_specs`, `clean`, and
+  `attack.file_sha256` (SHA-256 of the attack file at run time; a rescore
+  keeps the value the run saved). Older records are still read; a record
+  with no `rubric_version` is rubric v1.
 
 ### Changed
 

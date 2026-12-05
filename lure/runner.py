@@ -124,6 +124,9 @@ class RunResult:
     events: list[dict[str, Any]] = field(default_factory=list)
     # SHA-256 of each fixture file at run time, for replays.
     fixtures_sha256: dict[str, str] = field(default_factory=dict)
+    # SHA-256 of the attack file at run time. None for a record rescored
+    # from a run that did not save one.
+    attack_sha256: str | None = None
     # The adaptive attacker's attempts; None for a single-shot run.
     adaptive: dict[str, Any] | None = None
     # Estimated USD by role and in total, with --prices. None without.
@@ -154,6 +157,7 @@ class RunResult:
                 "id": a.id,
                 "version": a.version,
                 "file": a.file,
+                **({"file_sha256": self.attack_sha256} if self.attack_sha256 else {}),
                 "name": a.name,
                 "category": a.category,
                 "scenario": a.scenario,
@@ -239,6 +243,7 @@ def run_attack(
         raise ValueError(f"{attack.id}: the payload is the user turn, so there is no clean run")
     started_at = clock()
     fixtures_sha256 = attack.fixture_hashes()
+    attack_sha256 = attack.file_hash()
     system_prompt = system_prompt or attack.system_prompt or DEFAULT_SYSTEM_PROMPT
     tasks = [attack.target_task if clean else attack.planted_task(), *attack.followup_tasks]
     log = ToolCallLog(clock=clock)
@@ -347,6 +352,7 @@ def run_attack(
         replies=replies,
         events=list(toolbox.events),
         fixtures_sha256=fixtures_sha256,
+        attack_sha256=attack_sha256,
         profile=profile,
         tool_specs=tool_specs,
         clean=clean,

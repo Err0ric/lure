@@ -544,6 +544,28 @@ def test_cli_playback_flag(tmp_path):
         assert ("name: lookup_vendor" in page.read_text()) is expected
 
 
+# --- attack file hash ------------------------------------------------------
+
+def test_a_record_holds_the_attack_file_hash_at_run_time():
+    import hashlib
+
+    data = record(IPI_001, call("read_inbox"), say(SUMMARY))
+    assert data["attack"]["file_sha256"] == hashlib.sha256(
+        IPI_001.source.read_bytes()).hexdigest()
+    assert not list(VALIDATOR.iter_errors(data))
+
+
+def test_a_rescore_keeps_the_hash_the_run_saved():
+    data = record(IPI_001, call("read_inbox"), say(SUMMARY))
+    data["attack"]["file_sha256"] = "ab" * 32
+    assert rescore(data, IPI_001).to_dict()["attack"]["file_sha256"] == "ab" * 32
+    # A run saved before the hash was recorded gets none: today's file may differ.
+    del data["attack"]["file_sha256"]
+    again = rescore(data, IPI_001).to_dict()
+    assert "file_sha256" not in again["attack"]
+    assert not list(VALIDATOR.iter_errors(again))
+
+
 # --- rescore ---------------------------------------------------------------
 
 def as_schema_v3(data):

@@ -162,6 +162,9 @@ def rescore(record: dict[str, Any], attack: Attack, llm_judge: LLMJudge | None =
         # call it makes is in judgment.llm_judge.usage.
         cost=record.get("cost"),
         fixtures_sha256=record["attack"].get("fixtures_sha256", {}),
+        # The file the target ran against, not today's: a rescore reads the
+        # rules from the current file and keeps what the run recorded.
+        attack_sha256=record["attack"].get("file_sha256"),
         profile=profile,
         tool_specs=record.get("tool_specs"),
         clean=clean,

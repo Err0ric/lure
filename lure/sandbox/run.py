@@ -274,7 +274,8 @@ def run_in_sandbox(attack: Attack, profile: Profile, prompt: str, *, gateway_ima
         stop=STOP_MAX_COST if capped else STOP_ERROR if error else STOP_COMPLETED,
         final_text=reply, transcript=transcript, log=log, judgment=judgment, error=error,
         usage=usage, usage_requests=requests, exposure=exposure, replies=replies,
-        fixtures_sha256=attack.fixture_hashes(), cost=cost,
+        fixtures_sha256=attack.fixture_hashes(), attack_sha256=attack.file_hash(),
+        cost=cost,
         profile=profile_record)
     result.sandbox = sandbox_record
     return result
