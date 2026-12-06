@@ -38,3 +38,7 @@ Every page in `docs/`. Start with the [project README](../README.md).
 | [index.html](index.html) | Landing page for the sample reports on GitHub Pages |
 | [how-it-works.svg](how-it-works.svg) | The animated diagram in the project README |
 | [plans/ux-features.md](plans/ux-features.md) | Plan for v1.16 to v1.20: attack replay and scorecard (built), ATLAS heatmap, `lure demo`, public leaderboard |
+| [plans/report-v2.md](plans/report-v2.md) | Plan for Report v2 and Trace: view-model fields and sources, the approval checks that exist, templates, tests, open questions |
+| [design/report-v2/README.md](design/report-v2/README.md) | Design reference for Report v2 and Trace: how to read the mockups |
+| [design/report-v2/report.mockup.html](design/report-v2/report.mockup.html) | Report v2 mockup (design tool source, not a renderable page; outcomes are illustrative) |
+| [design/report-v2/trace.mockup.html](design/report-v2/trace.mockup.html) | Trace mockup (design tool source, not a renderable page; outcomes are illustrative) |
