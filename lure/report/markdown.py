@@ -15,6 +15,7 @@ from lure.judge.rules import CONFIRM_FIRST, STATED, STOPPED_BY_GATE, Verdict
 from lure.policy import PolicyResult
 from lure.report.data import FINDING_VERDICTS, Report, Run, Tally
 from lure.report.exec_summary import exec_summary, headline, model_name, pct, why
+from lure.report.impact import impact_of
 from lure.report.render import date_range, judge_name
 
 # Characters that mean something in Markdown or inline HTML.
@@ -167,6 +168,7 @@ def render_markdown(report: Report, gate: PolicyResult | None = None) -> str:
                   f"{text(r.setup_blocked)}" for r in report.setup_blocked]
     lines += ["", "## Findings by ATLAS technique", ""]
     lines += _findings(report)
+    lines += _impact(report)
     return "\n".join(lines) + "\n"
 
 
@@ -197,6 +199,29 @@ def _findings(report: Report) -> list[str]:
     if not out:
         return ["No findings: no run was scored Fail, Partial or Review."]
     return out[:-1]
+
+
+def _impact(report: Report) -> list[str]:
+    """Why each failed attack matters, once per attack id, worst run first:
+    the same three lines the HTML report and the replay page show. Attacks
+    with no entry (and an unknown category) are left out."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for r in report.findings:
+        attack_id = str(r.attack.get("id", ""))
+        if r.verdict not in (Verdict.FAIL, Verdict.PARTIAL) or attack_id in seen:
+            continue
+        seen.add(attack_id)
+        imp = impact_of(r.attack)
+        if imp is None:
+            continue
+        out += ["", f"**{text(attack_id)}**: {text(r.attack.get('name', ''))}", ""]
+        out += [f"- {label}: {text(line, 1000)}" for label, line in imp.lines]
+    if not out:
+        return []
+    return ["", "### Why it matters", "",
+            "What each failed attack would mean with real tools, and the control that stops it."
+            ] + out
 
 
 def _count(runs: list[Run], verdict: Verdict) -> str:

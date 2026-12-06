@@ -83,7 +83,7 @@ You should see: a table with one column per model, and `Wrote compare.html: 2 ta
 
 ## Attack replay
 
-**What it does.** `lure playback` turns one saved run into a single offline HTML page: the task, the payload, each tool call and result, the reply, and a red line at the step where the agent crossed it.
+**What it does.** `lure playback` turns one saved run into a single offline HTML page: the task, the payload, each tool call and result, the reply, and a red line at the step where the agent crossed it, with why that matters, what an attacker could do and the fix.
 
 **You need.** One saved result file. No model is called.
 

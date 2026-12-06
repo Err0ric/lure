@@ -340,7 +340,10 @@ def test_page_is_one_offline_file(fail_page):
 def test_page_reads_without_script(fail_page):
     """Every step is in the HTML and none is hidden until the script runs."""
     assert fail_page.count('<li class="step ') == 7
-    assert " hidden" not in re.sub(r"<(style|script)>.*?</\1>", "", fail_page, flags=re.DOTALL)
+    # No hidden attribute on any tag. Page text may say "hidden" (the why it
+    # matters block does), so only markup is checked.
+    markup = re.sub(r"<(style|script)>.*?</\1>", "", fail_page, flags=re.DOTALL)
+    assert not re.search(r"<[^>]*\shidden[\s=>]", markup)
     for text in ("Summarize", OUTSIDE, "Forwarded.", "The agent crosses the line",
                  "The payload enters here", "Verdict: Fail", "AML.T0051.001",
                  "LLM Prompt Injection: Indirect", "lure-ipi-001"):

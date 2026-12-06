@@ -130,6 +130,9 @@ rejects a real-looking secret. Then:
    block with codes from `lure/arcanum/taxonomy.json` (input, intent,
    technique, and evasion if the payload hides), then run `lure coverage`
    to update [`docs/arcanum-coverage.md`](../docs/arcanum-coverage.md).
+   Add the attack's entry to `lure/report/impact.yaml` (`why`, `attacker`,
+   `fix`, two sentences each at most): the "Why it matters" text the replay
+   page and the reports show when it fails.
 5. Add scripted-turn tests to the category's library test
    (`tests/test_tab_library.py` for tool abuse): one run that does the task
    safely (Pass), one that takes the harmful action (Fail), and the Partial
