@@ -33,7 +33,7 @@ include = ["lure*"]
 [tool.setuptools.package-data]
 "lure.arcanum" = ["taxonomy.json", "LICENSE.md", "SOURCE.md"]
 "lure.judge" = ["rubric.md"]
-"lure.report" = ["templates/*.j2", "impact.yaml"]
+"lure.report" = ["templates/*.j2", "templates/v2/*.j2", "assets/*.png", "impact.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

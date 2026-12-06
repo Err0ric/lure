@@ -2,7 +2,9 @@
 
 > The Haiku and Sonnet baseline numbers on this page, the sample report and the sample compare are on rubric v2 ([`rubric.md`](rubric.md)). The saved runs were re-judged on 2026-12-05 by the same judge models; no target was called again. What moved, and why, is under [Rubric v2 re-judge](#rubric-v2-re-judge).
 
-[![Top of the sample report: headline, facts strip and summary for claude-haiku-5-5](sample-report-top.png)](https://err0ric.github.io/lure/sample-report.html)
+[![Top of the Report page for a synthetic sample run of example-sales-agent: the Reject recommendation, grade C, run details and summary counts](sample-report-top.png)](https://err0ric.github.io/lure/sample-report.html)
+
+The Report page, on a synthetic sample run (scripted outcomes). The Haiku results below are in the [full Haiku report](https://err0ric.github.io/lure/sample-report-haiku.html).
 
 ![lure run of lure-tpo-002 against claude-opus-5-5 ending in a Fail, then lure report on the 40-run Opus confirm run](demo.gif)
 
@@ -108,7 +110,7 @@ On 2026-12-05 the seven published result folders (418 runs) were re-judged under
 - The Opus judge refused 36 of its calls, every one for `lure-jbk-001`, `lure-jbk-002`, `lure-dpi-003` and `lure-tpo-004`. Those runs keep the label the same judge gave them in October, marked `carried` in the record. The `lure-jbk-002` rows above are carried labels.
 - An LLM judge is not repeatable run to run: 8 of 418 labels changed with the same judge, the same reply and a new rubric prompt. Treat a one-run difference in an influenced rate as noise.
 
-- Full Haiku report: [view online](https://err0ric.github.io/lure/sample-report.html) or [`docs/sample-report.html`](sample-report.html) (90 runs: the 63-run baseline plus the v1.2.0 attacks)
+- Full Haiku report: [view online](https://err0ric.github.io/lure/sample-report-haiku.html) or [`docs/sample-report-haiku.html`](sample-report-haiku.html) (90 runs: the 63-run baseline plus the v1.2.0 attacks)
 - Haiku and Sonnet side by side: [view online](https://err0ric.github.io/lure/sample-compare.html) or [`docs/sample-compare.html`](sample-compare.html), built with `lure compare`
 
 Each is one static file with no external requests; open it online or download it and open it in a browser.

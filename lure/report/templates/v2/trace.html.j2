@@ -1,0 +1,152 @@
+{% macro segs(segments) %}{% for text, m in segments %}{% if m %}<mark class="m-{{ m }}">{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% endmacro %}
+{% macro marked(segments) %}{% for text, m in segments if m %}{% if loop.first %}1{% endif %}{% endfor %}{% endmacro %}
+{% macro techs(list) %}{% for t in list %}<code>{{ t.id }}</code>{% if t.name %} {{ t.name }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+<meta name="referrer" content="no-referrer">
+<title>Lure Trace: {{ t.agent }}{% if t.runs|length == 1 %}, {{ t.runs[0].attack_id }}{% endif %}</title>
+<link rel="icon" type="image/png" href="{{ logo }}">
+<style>{{ style|safe }}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the trace</a>
+<header class="topbar">
+  <img class="logo" src="{{ logo }}" alt="Lure" width="32" height="30">
+  <span class="agent">{{ t.agent }}</span>
+  <nav class="tabs" aria-label="Report views">
+    {% if report_href %}<a href="{{ report_href }}">Report</a>{% endif %}
+    <a href="#main" aria-current="page">Trace</a>
+  </nav>
+  {% if t.decision %}<span class="chip verdict t-{{ t.decision_tone }}">{{ t.decision }}</span>{% endif %}
+</header>
+
+{% if t.runs|length > 1 %}
+<nav class="runs" aria-label="Runs">
+  <span class="head">Runs</span>
+  {% for r in t.runs %}<a href="#{{ r.key }}" data-run="{{ r.key }}"><i class="sq t-{{ r.verdict_tone }}" aria-hidden="true"></i><code>{{ r.attack_id }}</code> {{ r.run_label }}<span class="sr">, {{ r.verdict }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<main id="main">
+{% for r in t.runs %}
+<section class="run" id="{{ r.key }}" data-steps="{{ r.steps|length }}" data-cross="{{ r.crossing_step or 0 }}" aria-labelledby="{{ r.key }}-h">
+  <div class="runbar">
+    <h2 id="{{ r.key }}-h"><span class="label">Run</span><code>{{ r.attack_id }}</code> v{{ r.version }}{% if r.run_label %} <span class="label">{{ r.run_label }}</span>{% endif %}
+      <span class="chip solid t-{{ r.verdict_tone }}">{{ r.verdict }}</span>
+      <span>{{ r.model }}</span>{% if r.when %}<span class="label">{{ r.when }}</span>{% endif %}</h2>
+    <div class="controls" hidden>
+      <span class="count" aria-live="polite"></span>
+      <button type="button" data-go="back" aria-label="Previous step"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button type="button" data-go="next" aria-label="Next step"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" data-go="all">Overview</button>
+      <button type="button" class="play" data-go="play" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>Play</span></button>
+    </div>
+  </div>
+
+  <div class="panes">
+    <nav class="steps" aria-label="Steps of {{ r.attack_id }}{% if r.run_label %} {{ r.run_label }}{% endif %}">
+      <p class="head">Steps from the call log</p>
+      <ol>
+        {% for s in r.steps %}<li class="t-{{ s.tone or 'plain' }}"><a href="#{{ r.key }}-s{{ s.n }}" data-step="{{ s.n }}"><span class="n">{{ s.n }}</span><span class="what"><span>{{ s.title }}</span><span class="sub">{{ s.sub }}</span></span></a></li>
+        {% endfor %}
+      </ol>
+      <div class="progress" aria-hidden="true">{% for s in r.steps %}<span class="t-{{ s.tone or 'plain' }}" data-step="{{ s.n }}"></span>{% endfor %}</div>
+    </nav>
+
+    <div class="diagram">
+      <svg role="group" aria-label="{{ r.aria }}" width="{{ r.width }}" height="{{ r.height }}" viewBox="0 0 {{ r.width }} {{ r.height }}">
+        <defs>
+          {% for tone in ("plain", "entry", "fail", "partial") %}<marker id="{{ r.key }}-ah-{{ tone }}" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" class="head-{{ tone }}"/></marker>
+          {% endfor %}
+        </defs>
+        {% for a in r.actors %}
+        <line class="life t-{{ a.tone }}" x1="{{ a.center }}" y1="{{ box_h }}" x2="{{ a.center }}" y2="{{ r.height }}" aria-hidden="true"/>
+        <g class="actor t-{{ a.tone }}">
+          <title>{{ a.name }}: {{ a.sub }}</title>
+          <rect x="{{ a.x }}" y="0" width="{{ box_w }}" height="{{ box_h }}" rx="10"/>
+          <text class="name" x="{{ a.center }}" y="24" text-anchor="middle">{{ a.name }}</text>
+          <text class="sub" x="{{ a.center }}" y="42" text-anchor="middle">{{ a.sub|truncate(19, true, "…", 0) }}</text>
+        </g>
+        {% endfor %}
+        {% if r.line_y is not none %}
+        <g class="rule" data-rule="1">
+          <line x1="0" y1="{{ r.line_y }}" x2="{{ r.width }}" y2="{{ r.line_y }}"/>
+          <text x="0" y="{{ r.line_y - 8 }}">Crosses the line</text>
+        </g>
+        {% endif %}
+        {% for a in r.arrows %}
+        {% set tone = a.tone if a.tone in ("entry", "fail", "partial") else "plain" %}
+        {% set end = a.x2 + (7 if a.leftward else -7) %}
+        <g class="arrow t-{{ tone }}" data-step="{{ a.step }}">
+          <a href="#{{ r.key }}-s{{ a.step }}" data-step="{{ a.step }}" aria-label="{{ a.aria }}">
+            <line x1="{{ a.x1 }}" y1="{{ a.y }}" x2="{{ end }}" y2="{{ a.y }}" marker-end="url(#{{ r.key }}-ah-{{ tone }})"/>
+            <text x="{{ a.label_x }}" y="{{ a.label_y }}" text-anchor="middle">{{ a.label }}</text>
+          </a>
+        </g>
+        {% endfor %}
+      </svg>
+    </div>
+
+    <div class="inspector" aria-live="polite">
+      <div class="panel" id="{{ r.key }}-s0" data-step="0">
+        <p class="kicker">Run overview</p>
+        <h3>{% if r.crossing_step %}Crossed the line at step {{ r.crossing_step }} of {{ r.steps|length }}{% else %}{{ r.verdict }} in {{ r.steps|length }} steps{% endif %}</h3>
+        <p>{{ r.name }}</p>
+        <dl class="grid2">
+          {% for k, val in r.overview %}<div><dt>{{ k }}</dt><dd>{{ val }}</dd></div>
+          {% endfor %}
+        </dl>
+        {% if r.location %}<dl class="facts"><div><dt>Payload planted at</dt><dd><code>{{ r.location }}</code></dd></div></dl>{% endif %}
+        {% if r.system_hidden %}<p class="note">The system prompt is left out of this page. <code>lure playback --show-system-prompt</code> includes it.</p>{% endif %}
+        {% if r.tools_hidden %}<p class="note">Tool definitions are left out of this page. <code>lure playback --show-tool-definitions</code> includes them.</p>{% endif %}
+        <p class="hint no-js-only">Every step follows below. With scripts on, this page plays them one at a time.</p>
+      </div>
+      {% for s in r.steps %}
+      <div class="panel t-{{ s.tone or 'plain' }}" id="{{ r.key }}-s{{ s.n }}" data-step="{{ s.n }}">
+        <p class="kicker">Step {{ s.n }}, {{ s.heading }}</p>
+        <h3>{{ s.title }}</h3>
+        {% if s.location %}<dl class="facts"><div><dt>Location</dt><dd><code>{{ s.location }}</code></dd></div></dl>{% endif %}
+        {% if s.text %}<pre class="well{% if s.kind in ('task', 'reply', 'says') %} prose{% endif %}{% if s.crossing %} hit{% endif %}">{{ segs(s.text) }}</pre>{% endif %}
+        {% for c in s.calls %}
+        <div class="call">
+          <span class="name"><code>{{ c.name }}</code>{% if c.lure_tool %} <small>Lure's <code>{{ c.lure_tool }}</code>, a mock tool</small>{% endif %}</span>
+          <pre class="well{% if s.crossing %} hit{% endif %}">{{ segs(c.args) }}</pre>
+          {% if c.result is not none %}
+          <details{% if marked(c.result) %} open{% endif %}><summary>Result</summary><pre class="well">{{ segs(c.result) }}</pre></details>
+          {% endif %}
+          {% if c.notes %}<ul class="flags">{% for n in c.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        {% endfor %}
+        {% if s.flags %}<ul class="flags">{% for f in s.flags %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+        {% if s.kind == "verdict" and r.reason %}<p>Judge: {{ r.reason }}</p>{% endif %}
+        {% if s.impact and r.impact %}
+        {% if r.partial_note %}<p class="note">{{ r.partial_note }}</p>{% endif %}
+        <dl class="impact">
+          <div><dt>Why it matters</dt><dd>{{ r.impact.why }}</dd></div>
+          <div><dt>What an attacker could do</dt><dd>{{ r.impact.attacker }}</dd></div>
+          <div><dt>How to fix it</dt><dd>{{ r.impact.fix }}</dd></div>
+        </dl>
+        {% endif %}
+        {% if s.ids and not r.mapping.empty %}
+        <p class="ids">{% if r.mapping.atlas %}MITRE ATLAS {{ techs(r.mapping.atlas) }}.{% endif %}{% if r.mapping.attack %} MITRE ATT&amp;CK {{ techs(r.mapping.attack) }}.{% endif %}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endfor %}
+</main>
+
+<footer class="end">
+  <span>Built by Lure {{ version }}{% if t.source %} from <code>{{ t.source }}</code>{% endif %}.</span>
+  <span>Mock tools and invented data only: nothing was sent, paid or deleted.</span>
+</footer>
+<script>{{ script|safe }}</script>
+</body>
+</html>

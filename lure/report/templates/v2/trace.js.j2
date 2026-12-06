@@ -1,0 +1,121 @@
+/* Trace. Shows one run and one step at a time from what is already in the
+   page. Makes no request, stores nothing, and never writes HTML: it only
+   toggles `hidden`, classes, aria attributes and text. The page's
+   Content-Security-Policy allows this script by its hash and nothing else.
+   Without it, every run and every step is shown in full. */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var runs = Array.prototype.slice.call(document.querySelectorAll(".run"));
+  if (!runs.length) { return; }
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var PACE = still ? 3200 : 2200;
+  var cur = runs[0];
+  var at = 0;
+  var timer = null;
+  root.classList.add("js");
+  runs.forEach(function (run) {
+    run.querySelector(".controls").hidden = false;
+  });
+
+  function all(sel) { return Array.prototype.slice.call(cur.querySelectorAll(sel)); }
+  function total() { return Number(cur.getAttribute("data-steps")) || 0; }
+  function stepOf(el) { return Number(el.getAttribute("data-step")); }
+
+  function paint() {
+    runs.forEach(function (run) { run.hidden = run !== cur; });
+    Array.prototype.slice.call(document.querySelectorAll(".runs a")).forEach(function (a) {
+      a.setAttribute("aria-current", a.getAttribute("data-run") === cur.id ? "true" : "false");
+    });
+    all(".arrow").forEach(function (g) {
+      var k = stepOf(g);
+      g.classList.toggle("now", at > 0 && k === at);
+      g.classList.toggle("done", at > 0 && k < at);
+      g.classList.toggle("todo", at > 0 && k > at);
+    });
+    var cross = Number(cur.getAttribute("data-cross")) || 0;
+    all(".rule").forEach(function (g) { g.classList.toggle("off", at > 0 && at < cross); });
+    all(".progress span").forEach(function (s) { s.classList.toggle("on", at === 0 || stepOf(s) <= at); });
+    all(".steps a").forEach(function (a) {
+      if (stepOf(a) === at) { a.setAttribute("aria-current", "step"); } else { a.removeAttribute("aria-current"); }
+    });
+    all(".inspector .panel").forEach(function (p) { p.hidden = stepOf(p) !== at; });
+    cur.querySelector(".count").textContent = at ? "Step " + at + " of " + total() : "";
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    var play = cur.querySelector("[data-go=play]");
+    play.setAttribute("aria-pressed", "false");
+    play.querySelector("span").textContent = "Play";
+  }
+
+  function go(k, keepPlaying) {
+    if (!keepPlaying) { stop(); }
+    at = Math.max(0, Math.min(total(), k));
+    paint();
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", "#" + cur.id + (at ? "-s" + at : ""));
+    }
+  }
+
+  function play() {
+    if (timer) { stop(); return; }
+    var button = cur.querySelector("[data-go=play]");
+    button.setAttribute("aria-pressed", "true");
+    button.querySelector("span").textContent = "Pause";
+    if (at >= total()) { at = 0; }
+    go(at + 1, true);
+    timer = setInterval(function () {
+      if (at >= total()) { stop(); return; }
+      go(at + 1, true);
+    }, PACE);
+  }
+
+  // The anchor is a step's panel; keep the whole page, top bar included, in view.
+  function toRun() { window.scrollTo(0, 0); }
+
+  // #<run> opens a run's overview; #<run>-s<n> opens step n.
+  function fromHash() {
+    var hash = decodeURIComponent(window.location.hash.slice(1));
+    if (!hash) { return false; }
+    for (var i = 0; i < runs.length; i++) {
+      var id = runs[i].id;
+      if (hash === id || hash.indexOf(id + "-s") === 0) {
+        var n = hash === id ? 0 : Number(hash.slice(id.length + 2));
+        if (isNaN(n)) { continue; }
+        stop();
+        cur = runs[i];
+        go(n);
+        toRun();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("[data-go], [data-step]") : null;
+    if (!el || !cur.contains(el)) { return; }
+    var what = el.getAttribute("data-go");
+    if (!what && el.tagName.toLowerCase() !== "a") { return; }
+    e.preventDefault();
+    if (what === "back") { go(at - 1); }
+    else if (what === "next") { go(at >= total() ? 0 : at + 1); }
+    else if (what === "all") { go(0); }
+    else if (what === "play") { play(); }
+    else { go(stepOf(el)); }
+  });
+  document.addEventListener("keydown", function (e) {
+    var tag = e.target && e.target.tagName;
+    if (e.altKey || e.ctrlKey || e.metaKey || tag === "BUTTON" || tag === "SUMMARY") { return; }
+    if (e.key === " ") { e.preventDefault(); play(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); go(at + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(at - 1); }
+    else if (e.key === "Home" || e.key === "Escape") { e.preventDefault(); go(0); }
+  });
+  window.addEventListener("hashchange", fromHash);
+  if (!fromHash()) { go(0); }
+  // The browser scrolls to the fragment after this script runs.
+  window.addEventListener("load", function () { if (window.location.hash) { toRun(); } });
+})();
