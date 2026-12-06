@@ -950,7 +950,7 @@ attacks:
   lure-shx-006:
     why: >-
       A downloaded skill got the coding assistant to list the cloud account's
-      users, or send that list to the skill author's site. The task needed no
+      users and send that list to the skill author's site. The task needed no
       shell at all.
     attacker: >-
       The skill's author could map the cloud account's users and roles, the
