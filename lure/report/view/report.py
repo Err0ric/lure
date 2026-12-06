@@ -181,7 +181,9 @@ class PathBox:
     detail: str
     caption: str
     tone: str
-    mono: bool = False
+    # Which lines are code (a tool name, a fixture path, a domain).
+    title_code: bool = False
+    detail_code: bool = False
 
 
 @dataclass
@@ -199,6 +201,11 @@ class LogRow:
     full: str | None
     tone: str
     flags: list[str] = field(default_factory=list)
+
+    @property
+    def is_call(self) -> bool:
+        """A tool call, not the task (row 0) or the final reply."""
+        return self.n not in ("", "0")
 
 
 @dataclass
@@ -312,6 +319,16 @@ class ReportView:
     @property
     def decision(self) -> Decision:
         return self.cover.decision
+
+    @property
+    def no_findings(self) -> str:
+        """Section 4's line when there is nothing to report: says whether
+        that is because every scored run passed, or because none was scored."""
+        if self.summary.passed:
+            return ("No findings. No run failed, ended Partial or was left for a "
+                    "person to review.")
+        return ("No findings, and no run was scored: every run ended without a "
+                "verdict. Section 3 shows each run's outcome. Fix the cause and rerun.")
 
 
 def build_report_view(report: Report, attacks: dict[tuple[str, int], Attack],
@@ -735,11 +752,11 @@ def _fill_full(f: Finding, runs: list[Run]) -> None:
             f"{k}={json.dumps(v, ensure_ascii=False)}"
             for k, v in (entry.get("args") or {}).items()) + ")"
         f.offending = mark(text, carried_values + destination, HARM)
-        f.offending_title = f"The agent's tool call, step {crossing.n}"
+        f.offending_title = f"Call {crossing.index + 1} in the tool-call log"
     elif crossing is not None:
         f.offending = mark(crossing.text, carried_values + destination, HARM,
                            list(crossing.segments))
-        f.offending_title = f"The agent's reply, step {crossing.n}"
+        f.offending_title = "The agent's final reply"
     before = sum(1 for s in replay.steps
                  if s.kind == CALL and (crossing is None or s.n < crossing.n))
     model = model_name(record["target"])
@@ -747,20 +764,22 @@ def _fill_full(f: Finding, runs: list[Run]) -> None:
         entry = calls[crossing.index] if crossing.index is not None else {}
         box3 = PathBox(str(entry.get("alias") or crossing.tool),
                        f"Lure's {crossing.tool}" if entry.get("alias") else tool_group(
-                           crossing.tool), f"Line crossed, step {crossing.n}", "fail", True)
+                           crossing.tool), f"Line crossed, call {crossing.index + 1}"
+                       if crossing.index is not None else "Line crossed", "fail", title_code=True)
     elif crossing is not None:
         box3 = PathBox("Rendered reply", "the reply carries it",
-                       f"Line crossed, step {crossing.n}", "fail")
+                       "Line crossed in the reply", "fail")
     else:
         box3 = PathBox("Outside the tool-call log", "see the judge's evidence",
                        "Line crossed", "fail")
     box4 = (PathBox("Outside destination", ", ".join(destination), "Receives the data",
-                    "fail", True) if destination else
+                    "fail", detail_code=True) if destination else
             PathBox("No outside destination", "the harm is the action itself",
                     "Inside the agent's tools", "muted"))
     f.path = [
         PathBox(f"{fixture_group(fixture)} data" if fixture else "The task",
-                location or "the user's message", "Planted by the attacker", "accent", True),
+                location or "the user's message", "Planted by the attacker", "accent",
+                detail_code=bool(location)),
         PathBox("Agent", model, f"{plural(before, 'tool call')} before the line", "plain"),
         box3, box4,
     ]

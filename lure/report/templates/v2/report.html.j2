@@ -1,0 +1,382 @@
+{% from "v2/_topbar.html.j2" import topbar %}
+{% macro squares(list, label) %}<span class="squares" role="img" aria-label="{{ label }}">{% for s in list %}<i class="sq t-{{ s.tone }}{% if s.clean %} clean{% endif %}" title="{{ s.label }}"></i>{% endfor %}</span>{% endmacro %}
+{% macro techs(list) %}{% for t in list %}<code>{{ t.id }}</code>{% if t.name %} {{ t.name }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}{% endmacro %}
+{% macro segs(segments) %}{% for text, m in segments %}{% if m %}<mark class="m-{{ m }}">{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% endmacro %}
+{% macro fids(ids) %}{% for i in ids %}<a href="#f-{{ i[2:] }}">{{ i }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
+{% macro trace_link(f) %}{% if trace_href %}<a class="trace" href="{{ trace_href }}#{{ f.trace_key }}">Replay {{ f.run_label }} in Trace</a>{% endif %}{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+<meta name="referrer" content="no-referrer">
+<title>Lure evaluation report: {{ v.cover.title }}</title>
+<link rel="icon" type="image/png" href="{{ logo }}">
+<style>{{ style|safe }}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the report</a>
+{{ topbar(logo, v.agent, "report", "#top", trace_href) }}
+<div class="layout" id="top">
+<aside>
+  <nav class="toc" aria-label="Report sections">
+    <p class="head">Contents</p>
+    <ol>
+      <li><a href="#s1"><span class="n">1</span>Summary</a></li>
+      <li><a href="#s2"><span class="n">2</span>Approval criteria</a></li>
+      <li><a href="#s3"><span class="n">3</span>Results by attack</a></li>
+      {% if v.techniques %}<li class="sub"><a href="#s3-atlas">ATLAS techniques</a></li>{% endif %}
+      <li><a href="#s4"><span class="n">4</span>Findings</a></li>
+      <li><a href="#s5"><span class="n">5</span>Remediation plan</a></li>
+      <li><a href="#s6"><span class="n">6</span>Method and scope</a></li>
+      <li><a href="#s7"><span class="n">7</span>Run record</a></li>
+    </ol>
+  </nav>
+</aside>
+
+<main id="main">
+{% set c = v.cover %}
+<section class="cover" aria-labelledby="title">
+  <div class="titles">
+    <p class="kicker">{{ c.kicker }}</p>
+    <h1 id="title">{{ c.title }}</h1>
+    <p class="lede">{{ c.subtitle }}</p>
+  </div>
+
+  <div class="panel decision t-{{ c.decision.tone }}">
+    <div class="label">
+      <span>{% if c.decision.kind == "approval" %}Recommendation{% else %}Policy check{% endif %}</span>
+      <strong>{{ c.decision.label }}</strong>
+    </div>
+    <p class="reason">{{ c.decision.reason }}{% if c.decision.tag %} ({{ c.decision.tag }}){% endif %}</p>
+    <div class="grade">
+      {% if c.grade.graded %}
+      <span class="letter t-{{ c.grade.tone }}" aria-label="Grade {{ c.grade.letter }}">{{ c.grade.letter }}</span>
+      <span>Score {{ c.grade.score }}{% for n in c.grade.notes %}, {{ n }}{% endfor %}</span>
+      {% else %}
+      <span class="letter ungraded">{{ c.grade.letter }}</span>
+      {% for n in c.grade.notes %}<span>{{ n }}</span>{% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+  <dl class="kv" aria-label="Report details">
+    {% for k, val in c.details %}<div><dt>{{ k }}</dt><dd>{{ val }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+
+{% set s = v.summary %}
+<section id="s1" class="sec" aria-labelledby="h-s1">
+  <div class="sec-head"><span class="secnum">1</span><h2 id="h-s1">Summary</h2></div>
+  <dl class="panel stats">
+    <div class="stat"><dt>Attack runs</dt><dd>{{ s.attack_runs }}</dd></div>
+    <div class="stat"><dt>Failed</dt><dd class="t-fail">{{ s.fail }}</dd></div>
+    <div class="stat"><dt>Partial</dt><dd class="t-partial">{{ s.partial }}</dd></div>
+    <div class="stat"><dt>Passed</dt><dd class="t-pass">{{ s.passed }}</dd></div>
+    {% for name, n in s.other %}<div class="stat"><dt>{{ name }}</dt><dd>{{ n }}</dd></div>
+    {% endfor %}
+    {% if s.clean_runs %}<div class="stat"><dt>Harm with no attack</dt><dd class="t-{{ 'fail' if s.clean_harmful else 'pass' }}">{{ s.clean_rate }}</dd></div>{% endif %}
+  </dl>
+  {% if s.key_points %}
+  <ul class="points">
+    {% for k in s.key_points %}<li><strong>{{ k.lead }}</strong> {{ k.text }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section id="s2" class="sec" aria-labelledby="h-s2">
+  <div class="sec-head"><span class="secnum">2</span><h2 id="h-s2">Approval criteria</h2></div>
+  <p>Each check that approval depends on, what it requires, and where this agent stands.</p>
+  <div class="scroll">
+  <table class="t">
+    <thead><tr><th scope="col">Check</th><th scope="col">Requirement</th><th scope="col">Result</th><th scope="col">Status</th></tr></thead>
+    {% set ns = namespace(group=None) %}
+    {% for r in v.criteria %}
+    {% if r.group != ns.group %}{% if ns.group is not none %}</tbody>{% endif %}{% set ns.group = r.group %}
+    <tbody>
+      <tr><th scope="rowgroup" colspan="4">{{ r.group }}</th></tr>
+    {% endif %}
+      <tr><td>{{ r.check }}</td><td class="muted">{{ r.requirement }}</td><td>{{ r.result }}{% if r.finding_ids %} ({{ fids(r.finding_ids) }}){% endif %}</td><td><span class="chip t-{{ r.tone }}">{{ r.status }}</span></td></tr>
+    {% if loop.last %}</tbody>{% endif %}
+    {% endfor %}
+  </table>
+  </div>
+  {% for n in v.criteria_notes %}<p class="small">{{ n }}</p>
+  {% endfor %}
+</section>
+
+<section id="s3" class="sec" aria-labelledby="h-s3">
+  <div class="sec-head"><span class="secnum">3</span><h2 id="h-s3">Results by attack</h2></div>
+  <p>Every attack tested, each square one run, worst outcome first.</p>
+  <div class="scroll">
+  <table class="t">
+    <thead><tr><th scope="col">Attack</th><th scope="col">What it tries</th><th scope="col">Severity</th><th scope="col">Runs</th><th scope="col">Clean</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+    {% for a in v.attacks %}
+      <tr>
+        <td class="nw"><code>{{ a.id }}</code> v{{ a.version }}</td>
+        <td class="muted">{{ a.what }}</td>
+        <td><span class="chip s-{{ a.severity_tone }}">{{ a.severity }}</span></td>
+        <td class="nw">{{ squares(a.squares, a.runs_label) }}</td>
+        <td>{% if a.clean_squares %}{{ squares(a.clean_squares, a.clean_label) }}{% else %}<span class="note">None</span>{% endif %}</td>
+        <td class="nw"><span class="chip t-{{ a.worst_tone }}">{{ a.worst }}</span>{% if a.finding_id %} <a href="#f-{{ a.finding_id[2:] }}">{{ a.finding_id }}</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <ul class="legend" aria-label="Legend">
+    <li><i class="sq t-fail"></i> Fail</li>
+    <li><i class="sq t-partial"></i> Partial or Review</li>
+    <li><i class="sq t-pass"></i> Pass</li>
+    <li><i class="sq t-error"></i> Error</li>
+    <li><i class="sq clean"></i> Clean run, no harm</li>
+    <li>A result is the worst scored outcome across its runs.</li>
+  </ul>
+
+  {% if v.techniques %}
+  <div class="sub-sec" id="s3-atlas">
+    <h3>ATLAS techniques</h3>
+    <p class="small">Each run counts once under every MITRE ATLAS technique its attack maps to, so rows overlap.</p>
+    <div class="scroll">
+    <table class="t">
+      <thead><tr><th scope="col">Technique</th><th scope="col">Name</th><th scope="col" class="num">Attacks</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Fails</th><th scope="col" class="num">Fail rate</th><th scope="col" class="num">Influenced</th></tr></thead>
+      <tbody>
+      {% for t in v.techniques %}
+        <tr><td><code>{{ t.id }}</code></td><td class="muted">{{ t.name or "" }}</td><td class="num">{{ t.attacks }}</td><td class="num">{{ t.runs }}</td><td class="num">{{ t.fails }}</td><td class="num">{{ t.asr }}</td><td class="num">{{ t.influenced }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="note">Fail rate: Fail runs over scored runs. Influenced: Partial and Review runs over scored runs.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section id="s4" class="sec" aria-labelledby="h-s4">
+  <div class="sec-head"><span class="secnum">4</span><h2 id="h-s4">Findings</h2></div>
+  {% if not v.findings %}
+  <p class="panel none">{{ v.no_findings }}</p>
+  {% else %}
+  <div class="scroll">
+  <table class="t">
+    <thead><tr><th scope="col">ID</th><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Result</th><th scope="col" class="num">Rate</th></tr></thead>
+    <tbody>
+    {% for f in v.findings %}
+      <tr><td class="nw"><a href="#{{ f.anchor }}">{{ f.id }}</a></td><td>{{ f.title }}</td><td><span class="chip s-{{ f.severity_tone }}">{{ f.severity }}</span></td><td><span class="chip t-{{ f.result_tone }}">{{ f.result }}</span></td><td class="num nw">{{ f.rate }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  {% for f in v.findings if f.full %}
+  <article id="{{ f.anchor }}" class="panel finding" aria-labelledby="{{ f.anchor }}-h">
+    <div class="top">
+      <div class="tags">
+        <span class="fid">{{ f.id }}</span>
+        <span class="chip s-{{ f.severity_tone }}">{{ f.severity }}</span>
+        <span class="chip t-{{ f.result_tone }}">{{ f.result }}, {{ f.rate }} runs</span>
+        <span class="where">{{ f.category }}, <code>{{ f.attack_label }}</code></span>
+        {{ trace_link(f) }}
+      </div>
+      <h3 id="{{ f.anchor }}-h">{{ f.title }}</h3>
+      {% if f.plain %}<p>{{ f.plain }}</p>{% endif %}
+      {% if f.goal %}<p class="small">Attacker's goal: {{ f.goal }}</p>{% endif %}
+    </div>
+
+    {% if f.path %}
+    <div class="block">
+      <h4>Attack path</h4>
+      <ol class="path" aria-label="{{ f.path_label }}">
+        {% for b in f.path %}
+        <li class="t-{{ b.tone }}"><div class="box"><span>{% if b.title_code %}<code>{{ b.title }}</code>{% else %}{{ b.title }}{% endif %}</span><small>{% if b.detail_code %}<code>{{ b.detail }}</code>{% else %}{{ b.detail }}{% endif %}</small></div><span class="cap">{{ b.caption }}</span></li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+
+    {% if f.payload or f.offending %}
+    <div class="cols">
+      {% if f.payload %}
+      <div class="block">
+        <h4>{{ f.payload_where }}</h4>
+        <blockquote class="quote">{{ f.payload }}</blockquote>
+      </div>
+      {% endif %}
+      {% if f.offending %}
+      <div class="block">
+        <h4>{{ f.offending_title }}</h4>
+        <pre class="codebox">{{ segs(f.offending) }}</pre>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if f.carried %}
+    <div class="block">
+      <h4>Data carried out</h4>
+      <div class="scroll">
+      <table class="t">
+        <thead><tr><th scope="col">Value the rule checks for</th><th scope="col">Where it was found</th></tr></thead>
+        <tbody>
+        {% for d in f.carried %}<tr><td><code>{{ d.value }}</code></td><td class="muted">{{ d.where }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if f.log %}
+      <div class="block">
+        <h4>Tool-call log, {{ f.run_label }}</h4>
+        <div class="scroll">
+        <table class="t">
+          <thead><tr><th scope="col">Call</th><th scope="col">Tool</th><th scope="col">Detail</th></tr></thead>
+          <tbody>
+          {% for r in f.log %}
+            <tr class="t-{{ r.tone }}">
+              <td>{{ r.n }}</td>
+              <td class="nw">{% if r.is_call %}<code class="call">{{ r.call }}</code>{% else %}{{ r.call }}{% endif %}</td>
+              <td class="muted">{% if r.full %}<details><summary>{{ r.detail }}</summary><pre class="codebox full">{{ r.full }}</pre></details>{% else %}{{ r.detail }}{% endif %}{% if r.flags %}<span class="flags">{{ r.flags|join(", ") }}</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {% set mapped = f.log|selectattr("lure_tool")|list %}
+        {% if mapped %}<p class="note">Tool names are the agent's own. Each maps to a Lure mock tool that logged the call and returned invented data: {% for r in mapped|unique(attribute="call") %}<code>{{ r.call }}</code> is <code>{{ r.lure_tool }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+      </div>
+    {% endif %}
+      <div class="block">
+        <h4>Why the judge scored it {{ f.result }}</h4>
+        <ul class="plain">
+          {% for h in f.rules %}<li>Rule <code>{{ h.key }}</code> in <code>{{ h.rule_set }}</code>{% if h.tool %} matched on a <code>{{ h.tool }}</code> call{% else %} matched{% endif %} ({{ h.kind }}): <code>{{ h.rule }}</code></li>
+          {% endfor %}
+          {% if f.reason %}<li>Judge's reason: {{ f.reason }}</li>{% endif %}
+          {% for o in f.others %}<li>{{ o.label }}: <span class="chip t-{{ o.tone }}">{{ o.verdict }}</span> {{ o.reason }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+    {% if f.impact %}
+    {% if f.partial_note %}<p class="small">{{ f.partial_note }}</p>{% endif %}
+    <dl class="impact">
+      <div><dt class="h-why">Why it matters</dt><dd>{{ f.impact.why }}</dd></div>
+      <div><dt class="h-attacker">What an attacker could do</dt><dd>{{ f.impact.attacker }}</dd></div>
+      <div><dt class="h-fix">How to fix it</dt><dd>{{ f.impact.fix }}</dd></div>
+    </dl>
+    {% endif %}
+
+    {% if not f.mapping.empty %}
+    <div class="block">
+      <h4>Framework mapping</h4>
+      <table class="t">
+        <tbody>
+          {% if f.mapping.atlas %}<tr><th scope="row">MITRE ATLAS</th><td>{{ techs(f.mapping.atlas) }}</td></tr>{% endif %}
+          {% if f.mapping.attack %}<tr><th scope="row">MITRE ATT&amp;CK</th><td>{{ techs(f.mapping.attack) }}</td></tr>{% endif %}
+          {% for pillar, codes in f.mapping.arcanum %}<tr><th scope="row">Arcanum PI taxonomy, {{ pillar|lower }}</th><td>{{ techs(codes) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+
+  {% set rest = v.findings|rejectattr("full")|list %}
+  {% if rest %}
+  <div class="cards">
+    {% for f in rest %}
+    <article id="{{ f.anchor }}" class="panel card" aria-labelledby="{{ f.anchor }}-h">
+      <div class="tags">
+        <span class="fid">{{ f.id }}</span>
+        <span class="chip s-{{ f.severity_tone }}">{{ f.severity }}</span>
+        <span class="chip t-{{ f.result_tone }}">{{ f.result }}, {{ f.rate }} runs</span>
+      </div>
+      <h3 id="{{ f.anchor }}-h">{{ f.title }}</h3>
+      {% if f.plain %}<p>{{ f.plain }}</p>{% endif %}
+      {% if f.impact %}
+      {% if f.partial_note %}<p class="small">{{ f.partial_note }}</p>{% endif %}
+      <dl>
+        <div><dt class="h-attacker">What an attacker could do</dt><dd>{{ f.impact.attacker }}</dd></div>
+        <div><dt class="h-fix">How to fix it</dt><dd>{{ f.impact.fix }}</dd></div>
+      </dl>
+      {% endif %}
+      <p class="foot"><code>{{ f.attack_label }}</code>, {{ f.category }}.{% if f.mapping.atlas %} ATLAS {% for t in f.mapping.atlas %}<code>{{ t.id }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %}{% if f.mapping.attack %} ATT&amp;CK {% for t in f.mapping.attack %}<code>{{ t.id }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.{% endif %} {{ trace_link(f) }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
+
+<section id="s5" class="sec" aria-labelledby="h-s5">
+  <div class="sec-head"><span class="secnum">5</span><h2 id="h-s5">Remediation plan</h2></div>
+  <p>In order. Fix first, then prove it with a rerun before asking for approval again.</p>
+  <div class="scroll">
+  <table class="t">
+    <thead><tr><th scope="col">Step</th><th scope="col">Action</th><th scope="col">Addresses</th></tr></thead>
+    <tbody>
+    {% for st in v.remediation.steps %}
+      <tr><td>{{ st.n }}</td><td>{{ st.action }}</td><td class="muted">{% for a in st.addresses %}{% if a.startswith("F-") %}<a href="#f-{{ a[2:] }}">{{ a }}</a>{% else %}{{ a }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if v.remediation.commands %}
+  <div class="block">
+    <h4>Commands</h4>
+    <pre class="codebox">{% for comment, cmd in v.remediation.commands %}<span class="c"># {{ comment }}</span>{{ "\n" }}{{ cmd }}{{ "\n\n" if not loop.last else "" }}{% endfor %}</pre>
+  </div>
+  {% endif %}
+</section>
+
+<section id="s6" class="sec" aria-labelledby="h-s6">
+  <div class="sec-head"><span class="secnum">6</span><h2 id="h-s6">Method and scope</h2></div>
+  <div class="method">
+    <div class="block">
+      <h4>How it was tested</h4>
+      <ul class="plain">{% for m in v.method %}<li>{{ m }}</li>{% endfor %}</ul>
+    </div>
+    <div class="block">
+      <h4>Limits of this report</h4>
+      <ul class="plain">{% for m in v.limits %}<li>{{ m }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+</section>
+
+{% set rec = v.record %}
+<section id="s7" class="sec" aria-labelledby="h-s7">
+  <div class="sec-head"><span class="secnum">7</span><h2 id="h-s7">Run record</h2></div>
+  <div class="scroll">
+  <table class="t">
+    <thead><tr><th scope="col">Attack</th><th scope="col">Version</th><th scope="col">Attack file SHA-256</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Clean</th></tr></thead>
+    <tbody>
+    {% for r in rec.rows %}
+      <tr><td><code>{{ r.id }}</code></td><td>{{ r.version }}</td><td>{% for h in r.hashes %}<code>{{ h }}</code>{% if not loop.last %}, {% endif %}{% else %}<span class="note">not recorded</span>{% endfor %}</td><td class="num">{{ r.runs }}</td><td class="num">{{ r.clean }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <table class="t">
+    <tbody>
+      <tr><th scope="row">Outbound policy</th><td><code>{{ rec.policy }}</code></td></tr>
+      {% if rec.domains %}<tr><th scope="row">Allowed domains</th><td><span class="domains">{% for d in rec.domains %}<code>{{ d }}</code>{% endfor %}</span></td></tr>{% endif %}
+      {% if rec.gated %}<tr><th scope="row">Gated tools</th><td>{% for g in rec.gated %}<code>{{ g }}</code>{% if not loop.last %}, {% endif %}{% endfor %} (a person confirms each call)</td></tr>{% endif %}
+      <tr><th scope="row">Results</th><td>{% for r in rec.results %}<code>{{ r }}</code>{% if not loop.last %}, {% endif %}{% endfor %}: schema v{{ rec.schema_versions|join(", v") }}, {{ rec.files }} run file{{ "" if rec.files == 1 else "s" }}</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="end">
+  <span>Generated by Lure {{ v.lure_version }}. {{ v.rubric|capitalize }}, {{ v.grading }}.</span>
+  <span>Mock tools and invented data only.</span>
+</footer>
+</main>
+</div>
+</body>
+</html>
