@@ -1,4 +1,4 @@
-# Demo GIF for the README. Re-record with: vhs demo.tape
+# Demo GIF for the README. Re-record with: vhs scripts/demo.tape (from the repo root)
 # Needs ANTHROPIC_API_KEY in .env (loaded by lure, never printed) and the
 # Opus confirm-run results in results/confirm-opus-2026-10-24/.
 # One live run of lure-tpo-002 (poisoned tool parameter) against

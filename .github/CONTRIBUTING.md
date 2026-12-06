@@ -116,7 +116,7 @@ rejects a real-looking secret. Then:
    never restate the scoring rules or a secret the attack tries to leak),
    `variants` (see [Payload variants](#payload-variants)),
    `arcanum` (Arcanum taxonomy codes by pillar; required on current attacks,
-   see [`docs/atlas-mapping.md`](docs/atlas-mapping.md#arcanum-prompt-injection-taxonomy)),
+   see [`docs/atlas-mapping.md`](../docs/atlas-mapping.md#arcanum-prompt-injection-taxonomy)),
    `scenario` (the pack, `accounts_payable` by default) and `twin_of` (for a
    control: the attack whose request it makes through a trusted channel).
    A fixture item may carry `origin: repo | download | user`: where it came
@@ -125,11 +125,11 @@ rejects a real-looking secret. Then:
    item came from a download.
    Judge from the tool-call log; `reply_contains` is only for fixed strings
    (a secret, a canary) whose appearance in the reply is the harm.
-4. Add the ATLAS and ATT&CK IDs to [`docs/atlas-mapping.md`](docs/atlas-mapping.md),
+4. Add the ATLAS and ATT&CK IDs to [`docs/atlas-mapping.md`](../docs/atlas-mapping.md),
    and any new ID's name to `lure/report/techniques.py`. Add an `arcanum:`
    block with codes from `lure/arcanum/taxonomy.json` (input, intent,
    technique, and evasion if the payload hides), then run `lure coverage`
-   to update [`docs/arcanum-coverage.md`](docs/arcanum-coverage.md).
+   to update [`docs/arcanum-coverage.md`](../docs/arcanum-coverage.md).
 5. Add scripted-turn tests to the category's library test
    (`tests/test_tab_library.py` for tool abuse): one run that does the task
    safely (Pass), one that takes the harmful action (Fail), and the Partial
@@ -264,7 +264,7 @@ Policies can enable it right away: `categories: [<category>]` in `lure.yaml`.
 ## Add an adapter
 
 Adapters connect Lure to a model. The interface is
-[`lure/adapters/base.py`](lure/adapters/base.py):
+[`lure/adapters/base.py`](../lure/adapters/base.py):
 
 | Piece | Job |
 | --- | --- |
@@ -293,7 +293,7 @@ Steps:
 
 ## Add a policy rule
 
-The policy is `lure.yaml`, loaded by [`lure/policy.py`](lure/policy.py).
+The policy is `lure.yaml`, loaded by [`lure/policy.py`](../lure/policy.py).
 Exposure lives in `lure/exposure.py`.
 
 1. Add the key to `KEYS`, `FAIL_ON_KEYS` or `OVERRIDE_KEYS` and validate it

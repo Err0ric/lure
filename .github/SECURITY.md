@@ -45,8 +45,8 @@ Anything that lets a test run, or Lure's own tooling, do something its safety ru
 
 - **The attacks themselves.** Files in `attacks/` and `fixtures/` are prompt injection payloads by design, aimed at Lure's mock tools. An agent following them during a test is a finding about that agent, not a Lure vulnerability.
 - **Model behavior.** A model that fails an attack, refuses it or leaks a canary is what Lure measures. Report those to the model's provider if you think they matter.
-- **Your own profiles and fixtures.** Lure sends a profile's system prompt to the model API the profile names. Choosing that API is the profile owner's decision (see [`docs/profiles.md`](docs/profiles.md)).
-- **Judge manipulation by a target's reply.** It is a documented limitation with bounded impact (the LLM judge never produces a Fail); see [How a run is scored](docs/usage.md#how-a-run-is-scored).
+- **Your own profiles and fixtures.** Lure sends a profile's system prompt to the model API the profile names. Choosing that API is the profile owner's decision (see [`docs/profiles.md`](../docs/profiles.md)).
+- **Judge manipulation by a target's reply.** It is a documented limitation with bounded impact (the LLM judge never produces a Fail); see [How a run is scored](../docs/usage.md#how-a-run-is-scored).
 - **Findings in third-party dependencies** with no Lure-specific impact: report them upstream.
 
 ## Safe testing

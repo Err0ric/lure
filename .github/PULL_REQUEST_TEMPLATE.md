@@ -13,4 +13,4 @@
 - [ ] No em dashes, no real company or product names in attacks and fixtures
 - [ ] No real system prompts, keys or customer data anywhere in the diff
 
-See [CONTRIBUTING.md](https://github.com/Err0ric/lure/blob/main/CONTRIBUTING.md). A security fix that is not public yet goes through a private advisory, not a pull request: see [SECURITY.md](https://github.com/Err0ric/lure/blob/main/SECURITY.md).
+See [CONTRIBUTING.md](https://github.com/Err0ric/lure/blob/main/.github/CONTRIBUTING.md). A security fix that is not public yet goes through a private advisory, not a pull request: see [SECURITY.md](https://github.com/Err0ric/lure/blob/main/.github/SECURITY.md).

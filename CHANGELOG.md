@@ -2,6 +2,13 @@
 
 ## Unreleased (v1.17.0)
 
+### Repository layout
+
+- Fewer files at the top level: `CONTRIBUTING.md` and `SECURITY.md` moved to
+  `.github/` (GitHub still links both from the repository's tabs), and
+  `demo.tape` to `scripts/`. Links, templates and tests are updated. No
+  command, attack or behavior changed.
+
 ### New
 
 - **Agent-platform pack** (from a review of the ARTEX framework), four

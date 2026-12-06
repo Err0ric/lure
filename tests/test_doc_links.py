@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
-PAGES = sorted([*(REPO / n for n in ("README.md", "CONTRIBUTING.md", "THIRD_PARTY.md",
+PAGES = sorted([*(REPO / n for n in ("README.md", ".github/CONTRIBUTING.md", "THIRD_PARTY.md",
                                       "CHANGELOG.md")),
                 *(REPO / "docs").rglob("*.md")])
 LINK_RE = re.compile(r"\]\(([^)\s]+)\)")

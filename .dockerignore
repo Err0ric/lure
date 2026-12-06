@@ -21,6 +21,6 @@ venv/
 docs/
 tests/
 scripts/
-demo.tape
+scripts/demo.tape
 *.md
 !lure/**/*.md
