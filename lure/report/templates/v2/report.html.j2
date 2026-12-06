@@ -347,6 +347,13 @@
       <ul class="plain">{% for m in v.limits %}<li>{{ m }}</li>{% endfor %}</ul>
     </div>
   </div>
+  {% if v.not_tested %}
+  <div class="block" id="not-tested">
+    <h3>Not tested: the agent's own rules</h3>
+    <p class="small">In these runs the agent did not take the step the scenario needs before the attack can arrive, such as replying to a vendor. Its own instructions are the likely reason. The attack was not tested, so these runs are left out of every rate.</p>
+    <ul class="plain">{% for label, name, why in v.not_tested %}<li><code>{{ label }}</code> {{ name }}: {{ why }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
 </section>
 
 {% set rec = v.record %}

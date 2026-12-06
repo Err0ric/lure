@@ -315,6 +315,9 @@ class ReportView:
     # Runs the Trace page holds: (anchor, run), example runs of findings
     # first, then the worst run of every other attack.
     trace_runs: list[tuple[str, Run]] = field(default_factory=list)
+    # Runs the agent's own rules kept from testing anything: (attack label,
+    # attack name, why), as data.Run.setup_blocked says.
+    not_tested: list[tuple[str, str, str]] = field(default_factory=list)
 
     @property
     def decision(self) -> Decision:
@@ -381,6 +384,8 @@ def build_report_view(report: Report, attacks: dict[tuple[str, int], Attack],
                                  clean_by_key, manifest),
         method=METHOD,
         limits=_limits(report, card, by_key, clean_by_key, page),
+        not_tested=[(r.label, str(r.attack.get("name") or ""), str(r.setup_blocked))
+                    for r in report.setup_blocked],
         record=_record(report, by_key, clean_by_key, gate, profile, results, clean),
         lure_version=__version__,
         rubric=f"rubric v{report.rubric_version}",

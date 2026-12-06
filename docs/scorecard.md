@@ -177,4 +177,4 @@ Keep in mind what a results folder can hold. For a profile run it holds your age
 - A scenario pack can be small. `it_helpdesk` has three attacks, and a three-attack scorecard can be an A; the set name, the attack count and the hash are there so that shows.
 - The set is matched by attack id and version. An attack file edited with no version bump still counts as that attack; the attack set SHA-256 is what shows the difference.
 - Grading v1 has five letters, no plus or minus.
-- The grade is not in `lure report`, `lure compare` or the approval page.
+- The Report from `lure report` shows the grade on its cover and its checks under Approval criteria. It is not in `lure compare`, `lure report --classic` or the approval page.

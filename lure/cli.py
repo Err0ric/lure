@@ -216,9 +216,17 @@ def build_parser() -> argparse.ArgumentParser:
                                   "--prices and --judge llm; exits 3. Runs not reached are "
                                   "not written")
 
-    report_cmd = sub.add_parser("report", help="build a static HTML report from saved runs")
+    report_cmd = sub.add_parser("report", help="build the Report and Trace pages from saved "
+                                               "runs: two linked offline HTML files")
     report_cmd.add_argument("results", nargs="+", help="result JSON files, or folders of them")
     report_cmd.add_argument("--out", default="report.html", help="output file (default report.html)")
+    report_cmd.add_argument("--trace", metavar="PATH",
+                            help="where to write the Trace page the Report links to (default "
+                                 "trace.html next to --out)")
+    report_cmd.add_argument("--classic", action="store_true",
+                            help="write the earlier one-page report instead, with variants, "
+                                 "version comparison and adaptive stats (kept for one release; "
+                                 "no Trace page)")
     report_cmd.add_argument("--target", help="only runs against this target, e.g. "
                                              "anthropic:claude-haiku-5-5 (needed if results mix targets)")
     report_cmd.add_argument("--md", metavar="PATH", help="also write a Markdown report")
@@ -230,8 +238,9 @@ def build_parser() -> argparse.ArgumentParser:
     report_cmd.add_argument("--approval-md", metavar="PATH",
                             help="also write the approval report as Markdown")
     report_cmd.add_argument("--attacks-dir", default="attacks",
-                            help="attack files, looked up by id and version so SARIF points "
-                                 "at the version each run tested (SARIF only; default attacks)")
+                            help="attack files, looked up by id and version: each attack's "
+                                 "plain description and the grade come from them, and SARIF "
+                                 "points at the version each run tested (default attacks)")
     _policy_args(report_cmd)
 
     compare_cmd = sub.add_parser("compare", help="compare targets side by side in one HTML page")
@@ -1059,10 +1068,32 @@ def report_main(args, out: TextIO) -> int:
         return EXIT_BAD_INPUT
     runs = [r for r in runs if r.record["target"] == report.target and not r.clean]
     gate = policy.gate_saved([(r.record, str(r.path)) for r in runs])
-    path = write_report(report, args.out)
     t = report.total
-    print(f"Wrote {path}: {t.runs} runs of {report.scope} against {report.target}, "
-          f"{len(report.findings)} findings.", file=out)
+    attacks = _attacks(args.attacks_dir) if not args.classic or args.approval \
+        or args.approval_md else {}
+    if args.classic:
+        path = write_report(report, args.out)
+        print(f"Wrote {path}: {t.runs} runs of {report.scope} against {report.target}, "
+              f"{len(report.findings)} findings.", file=out)
+    page = None
+    if not args.classic or args.approval or args.approval_md:
+        from lure.report.approval import build_approval, load_manifest, load_retest
+
+        try:
+            manifest = load_manifest(args.results)
+        except ValueError as e:
+            if args.approval or args.approval_md:
+                print(f"lure: {e}", file=sys.stderr)
+                return EXIT_BAD_INPUT
+            manifest = None
+        if manifest is not None:
+            page = build_approval(report, manifest, policy, gate, attacks,
+                                  retest=load_retest(args.results))
+    if not args.classic:
+        path = _write_pages(args, report, attacks, policy, gate, runs, manifest, page)
+        print(f"Wrote {path[0]}: {t.runs} runs of {report.scope} against {report.target}, "
+              f"{len(report.findings)} findings.", file=out)
+        print(f"Wrote {path[1]}: {path[2]}", file=out)
     if args.md:
         from lure.report.markdown import write_markdown
 
@@ -1072,27 +1103,9 @@ def report_main(args, out: TextIO) -> int:
 
         files = _attack_files(args.attacks_dir)
         print(f"Wrote {write_sarif(report, args.sarif, gate, files)}", file=out)
-    if args.approval or args.approval_md:
-        from lure.report.approval import (
-            build_approval,
-            load_manifest,
-            load_retest,
-            write_approval,
-            write_approval_md,
-        )
+    if page is not None and (args.approval or args.approval_md):
+        from lure.report.approval import write_approval, write_approval_md
 
-        try:
-            manifest = load_manifest(args.results)
-        except ValueError as e:
-            print(f"lure: {e}", file=sys.stderr)
-            return EXIT_BAD_INPUT
-        try:
-            attacks = attack_index(args.attacks_dir) if Path(args.attacks_dir).is_dir() else {}
-        except AttackError as e:
-            print(f"lure: approval: cannot read {args.attacks_dir}: {e}", file=sys.stderr)
-            attacks = {}
-        page = build_approval(report, manifest, policy, gate, attacks,
-                              retest=load_retest(args.results))
         if args.approval:
             tag = f" ({page.tag})" if page.tag else ""
             print(f"Wrote {write_approval(page, args.approval)}: {page.headline}{tag}", file=out)
@@ -1118,6 +1131,44 @@ def report_main(args, out: TextIO) -> int:
     print_policy(gate, out)
     gated = [r for r in runs if policy.enabled(r.attack["id"], r.attack["category"])]
     return exit_code(gate, [r.verdict for r in gated])
+
+
+def _attacks(attacks_dir: str) -> dict:
+    """Attack files by id and version, or empty (with a warning) when the
+    folder is missing or unreadable."""
+    if not Path(attacks_dir).is_dir():
+        print(f"lure: no attacks folder at {attacks_dir}: the report has no plain description "
+              "per attack and no grade", file=sys.stderr)
+        return {}
+    try:
+        return attack_index(attacks_dir)
+    except AttackError as e:
+        print(f"lure: cannot read {attacks_dir}: {e}", file=sys.stderr)
+        return {}
+
+
+def _write_pages(args, report, attacks, policy, gate, runs, manifest, page):
+    """The Report and the Trace page it links to. Returns (report path,
+    trace path, a line about the Trace)."""
+    import os
+
+    from lure.report.data import load_clean_runs
+    from lure.report.pages import write_report_v2, write_trace
+    from lure.report.view.report import build_report_view
+    from lure.report.view.trace import trace_from_report
+
+    out = Path(args.out)
+    trace = Path(args.trace) if args.trace else out.with_name("trace.html")
+    clean = load_clean_runs(args.results)
+    view = build_report_view(report, attacks, policy, gate, list(args.results), clean,
+                             manifest, page)
+    trace_view = trace_from_report(view, runs)
+    trace_href = Path(os.path.relpath(trace.resolve(), out.resolve().parent)).as_posix()
+    report_href = Path(os.path.relpath(out.resolve(), trace.resolve().parent)).as_posix()
+    written = write_report_v2(view, out, trace_href=trace_href)
+    traced = write_trace(trace_view, trace, report_href=report_href)
+    runs_line = f"{len(trace_view.runs)} run{'' if len(trace_view.runs) == 1 else 's'} to play back"
+    return written, traced, runs_line
 
 
 def _fill_expected_fetch(runs: list, attacks_dir: str) -> None:

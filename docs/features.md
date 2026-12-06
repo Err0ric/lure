@@ -47,7 +47,7 @@ You should see: a `Verdict:` line (`PASS`, `FAIL`, ...) and `Saved: results/...j
 
 ## Reports and compare
 
-**What it does.** `lure report` turns saved runs into a static HTML report, plus Markdown and SARIF (a standard format code scanners read) on request. `lure compare` puts several models side by side in one page.
+**What it does.** `lure report` turns saved runs into two linked offline pages, the Report (decision, grade, approval criteria, findings and a remediation plan) and Trace (each finding's run, step by step), plus Markdown and SARIF (a standard format code scanners read) on request. `lure compare` puts several models side by side in one page.
 
 **You need.** Saved runs, one folder per model to compare.
 
@@ -83,7 +83,7 @@ You should see: a table with one column per model, and `Wrote compare.html: 2 ta
 
 ## Attack replay
 
-**What it does.** `lure playback` turns one saved run into a single offline HTML page: the task, the payload, each tool call and result, the reply, and a red line at the step where the agent crossed it, with why that matters, what an attacker could do and the fix.
+**What it does.** `lure playback` turns one saved run into a Trace page, one offline HTML file: a step list, a sequence diagram with a red rule at the step where the agent crossed the line, and an inspector with the task, the payload, each tool call and result, the reply, and why that matters, what an attacker could do and the fix.
 
 **You need.** One saved result file. No model is called.
 
@@ -95,7 +95,7 @@ You should see: a table with one column per model, and `Wrote compare.html: 2 ta
 lure playback tests/data/replay_llama_egr_001.json --open
 ```
 
-You should see: `Wrote reports/playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 4 of 5`, and the page in your browser. Press Play, or the space bar.
+You should see: `Wrote reports/playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 3 of 4`, and the page in your browser. Press Next or the right arrow to step through, or Play.
 
 **Learn more.** [`replay.md`](replay.md).
 

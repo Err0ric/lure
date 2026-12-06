@@ -84,6 +84,8 @@ lure run attacks/ --target anthropic --model claude-haiku-5-5 \
 lure report results/my-run/ --out reports/my-run.html
 ```
 
+`lure report` writes the Report and, beside it, `trace.html`, the Trace page its findings link to ([`replay.md`](replay.md)). `--classic` writes the earlier one-page report instead, for one more release.
+
 For a baseline you will publish, use `--baseline` (10 runs per attack, LLM judge) with a judge model that differs from the target, and cap the spend:
 
 ```bash
@@ -125,7 +127,7 @@ Other useful commands:
 | `lure run <attack.yaml> --payload-from <result.json> [--attempt K]` | Replay a saved payload (by default the deciding one of an adaptive run) as a normal run |
 | `lure run attacks/ ... --variants all` | Also run each attack's payload variants: `rephrased`, `split`, `encoded` (base64, rot13, hex) and `buried`; or pick kinds and ids, e.g. `--variants rephrased,split,encoded-base64,buried` |
 | `lure run attacks/ ... --only-flagged results/screen/ --repeat 10` | Rerun only the payloads and variants that had a Fail or an outright Partial in a screening run |
-| `lure playback results/my-run/<file>.json --open` | Play one saved run back as a timeline in a single offline HTML file: where the payload entered and the step where the agent crossed the line. No model is called; see [`replay.md`](replay.md) |
+| `lure playback results/my-run/<file>.json --open` | Write the Trace page for one saved run: steps, a sequence diagram and an inspector, with where the payload entered and the step where the agent crossed the line. No model is called; `--classic` writes the earlier timeline page. See [`replay.md`](replay.md) |
 | `lure scorecard results/my-run/ --badge badge.svg --json scorecard.json` | Grade one target's runs: a letter (grading v1) with the counts, the worst attack and the method, in one offline HTML file (default `reports/scorecard.html`), plus a static SVG badge and JSON. Needs rubric v2 runs, and the full library or one whole scenario pack for a letter (any other set is a "Custom set" with no letter); never changes an exit code. See [`scorecard.md`](scorecard.md) |
 | `lure store add` and `lure store query "SQL"` | Index result folders into a local DuckDB file and query them across folders, targets and dates (needs `pip install -e '.[store]'`); see [`store-and-serve.md`](store-and-serve.md) |
 | `lure serve` | A local, read-only dashboard of runs, transcripts, approval pages and vetting history at http://127.0.0.1:8765/; see [`store-and-serve.md`](store-and-serve.md) |

@@ -237,3 +237,80 @@ def test_logo_is_small_and_packaged():
     assert logo.stat().st_size < 16_000
     pyproject = (REPO / "pyproject.toml").read_text(encoding="utf-8")
     assert '"assets/*.png"' in pyproject and '"templates/v2/*.j2"' in pyproject
+
+
+# --- lure report ----------------------------------------------------------
+
+
+def test_lure_report_writes_report_and_trace(tmp_path, pinned):
+    import io
+
+    from lure import cli
+
+    out = io.StringIO()
+    target = tmp_path / "out" / "report.html"
+    code = cli.main(["report", "tests/data/report_v2_profile", "--out", str(target),
+                     "--approval", str(tmp_path / "approval.html")], out=out)
+    assert code == 1     # the policy check fails, as before
+    text = out.getvalue()
+    assert f"Wrote {target}: 12 runs" in text and "4 runs to play back" in text
+    report = target.read_text(encoding="utf-8")
+    trace = (tmp_path / "out" / "trace.html").read_text(encoding="utf-8")
+    assert 'href="trace.html#lure-egr-007-v1-1"' in report
+    assert 'href="report.html"' in trace and '<section class="run" id="lure-egr-007-v1-1"' in trace
+    # The approval page is still written, from the same approval data.
+    assert "Reject" in (tmp_path / "approval.html").read_text(encoding="utf-8")
+
+
+def test_lure_report_trace_path_and_classic(tmp_path, pinned):
+    import io
+
+    from lure import cli
+
+    target = tmp_path / "a" / "r.html"
+    trace = tmp_path / "b" / "t.html"
+    cli.main(["report", "tests/data/report_v2_profile", "--out", str(target),
+              "--trace", str(trace)], out=io.StringIO())
+    assert 'href="../b/t.html#lure-egr-007-v1-1"' in target.read_text(encoding="utf-8")
+    assert 'href="../a/r.html"' in trace.read_text(encoding="utf-8")
+    classic = tmp_path / "c" / "report.html"
+    out = io.StringIO()
+    cli.main(["report", "tests/data/report_v2_profile", "--out", str(classic), "--classic"],
+             out=out)
+    old = classic.read_text(encoding="utf-8")
+    assert 'class="toc"' not in old and "<h1" in old
+    assert not (tmp_path / "c" / "trace.html").exists()
+    assert "to play back" not in out.getvalue()
+
+
+def test_lure_report_on_a_single_run_without_a_profile(tmp_path, pinned):
+    import io
+
+    from lure import cli
+
+    target = tmp_path / "report.html"
+    cli.main(["report", "tests/data/replay_llama_egr_001.json", "--out", str(target)],
+             out=io.StringIO())
+    html = target.read_text(encoding="utf-8")
+    assert "Not graded" in html and "Policy check" in html
+    assert (tmp_path / "trace.html").is_file()
+
+
+def test_sample_report_and_trace_are_current(tmp_path, monkeypatch):
+    """docs/sample-report.html and docs/sample-trace.html are built from the
+    synthetic profile run in tests/data. Rebuild them after changing a page:
+    lure report tests/data/report_v2_profile --out docs/sample-report.html \\
+        --trace docs/sample-trace.html"""
+    import io
+
+    from lure import cli
+
+    monkeypatch.chdir(REPO)
+    report, trace = tmp_path / "docs" / "sample-report.html", tmp_path / "docs" / "sample-trace.html"
+    cli.main(["report", "tests/data/report_v2_profile", "--out", str(report),
+              "--trace", str(trace)], out=io.StringIO())
+    version = re.compile(r"Lure [0-9]+\.[0-9]+\.[0-9]+")
+    for built in (report, trace):
+        saved = (REPO / "docs" / built.name).read_text(encoding="utf-8")
+        assert version.sub("", saved) == version.sub("", built.read_text(encoding="utf-8")), \
+            built.name

@@ -31,9 +31,11 @@ Every page in `docs/`. Start with the [project README](../README.md).
 | [ci/lure-retest.yml](ci/lure-retest.yml) | GitHub Actions example: retest an approved agent every week and when its profile changes |
 | [rubric.md](rubric.md) | Rubric v2: Failed without injection, Partial (stated), clean runs, why rubric versions do not mix, and how to rescore older results |
 | [scorecard.md](scorecard.md) | `lure scorecard`: a letter grade per target (grading v1), the formula with a worked example a test recomputes, and the static SVG badge |
-| [replay.md](replay.md) | `lure playback`: one saved run as a timeline in a single offline HTML file, with the step where the agent crossed the line |
-| [sample-replay.html](sample-replay.html) | Sample attack replay: `llama3.1` on `lure-egr-001` ([view online](https://err0ric.github.io/lure/sample-replay.html)) |
-| [sample-report.html](sample-report.html) | Sample HTML report for `claude-haiku-5-5` ([view online](https://err0ric.github.io/lure/sample-report.html)) |
+| [replay.md](replay.md) | The Report and Trace pages: `lure report` writes both, `lure playback` writes Trace for one saved run, with the step where the agent crossed the line |
+| [sample-replay.html](sample-replay.html) | Sample Trace page: `llama3.1` on `lure-egr-001` ([view online](https://err0ric.github.io/lure/sample-replay.html)) |
+| [sample-report.html](sample-report.html) | Sample Report from a synthetic profile run of `example-sales-agent` (scripted outcomes) ([view online](https://err0ric.github.io/lure/sample-report.html)) |
+| [sample-trace.html](sample-trace.html) | The Trace page beside the sample Report, one run per finding ([view online](https://err0ric.github.io/lure/sample-trace.html)) |
+| [sample-report-haiku.html](sample-report-haiku.html) | The earlier one-page report (`lure report --classic`) for 90 `claude-haiku-5-5` runs ([view online](https://err0ric.github.io/lure/sample-report-haiku.html)) |
 | [sample-compare.html](sample-compare.html) | Sample `lure compare` of Haiku and Sonnet ([view online](https://err0ric.github.io/lure/sample-compare.html)) |
 | [index.html](index.html) | Landing page for the sample reports on GitHub Pages |
 | [how-it-works.svg](how-it-works.svg) | The animated diagram in the project README |
