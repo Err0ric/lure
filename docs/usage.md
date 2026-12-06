@@ -37,7 +37,7 @@ This is the default, and it is **capability isolation, not OS isolation**. It is
 | Untrusted | Everything the model returns, and the payload text in fixtures | Parsed into tool call requests for mocks, or shown escaped in reports; never executed |
 | Leaves the machine | The model API calls (target, judge, attacker): the profile's prompt, the task, fixture contents and payloads go to the model API the run names | Use an approved account, or Ollama to keep everything local |
 
-**Where it would break.** A bug in a mock or in the dispatcher, such as a mock that touched a real path, is what could break the sandbox: report one through [SECURITY.md](../SECURITY.md). Third-party tool definitions (MCP fixtures) are descriptions only; Lure mocks those tools too and never runs them.
+**Where it would break.** A bug in a mock or in the dispatcher, such as a mock that touched a real path, is what could break the sandbox: report one through [SECURITY.md](../.github/SECURITY.md). Third-party tool definitions (MCP fixtures) are descriptions only; Lure mocks those tools too and never runs them.
 
 ### Container: isolation for real agents
 

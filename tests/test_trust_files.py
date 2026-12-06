@@ -8,7 +8,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def test_security_policy_says_how_to_report_and_what_is_supported():
-    text = (REPO / "SECURITY.md").read_text(encoding="utf-8")
+    text = (REPO / ".github" / "SECURITY.md").read_text(encoding="utf-8")
     assert "https://github.com/Err0ric/lure/security/advisories/new" in text
     assert "do not open a public issue" in text
     for heading in ("## Report a vulnerability", "## Supported versions", "## In scope",
@@ -55,7 +55,7 @@ def test_the_pull_request_template_covers_the_contributing_checklist():
     for phrase in ("`pytest` and `ruff check .` pass", "Fake data only", "ATLAS", "ATT&CK",
                    "schema_version", "Docs updated", "No em dashes", "Mock tools only"):
         assert phrase in template, phrase
-    assert "https://github.com/Err0ric/lure/blob/main/SECURITY.md" in template
+    assert "https://github.com/Err0ric/lure/blob/main/.github/SECURITY.md" in template
 
 
 DOCKERFILE = REPO / "Dockerfile"

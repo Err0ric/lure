@@ -4,7 +4,7 @@
 
 ## Known gaps
 
-- **Targets:** Anthropic, Ollama and OpenAI-compatible endpoints. Providers with other APIs need an adapter; see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+- **Targets:** Anthropic, Ollama and OpenAI-compatible endpoints. Providers with other APIs need an adapter; see [`CONTRIBUTING.md`](../.github/CONTRIBUTING.md).
 - **Real agents:** `lure sandbox run` isolates an agent in a container, but only Lure's reference agent reports its tool calls; for a third-party agent the gateway log and workspace diff are the evidence until the mock MCP server (v1.15).
 - **Results store:** one JSON file per run is the source of truth; `lure store` indexes them into DuckDB and can rebuild from them. `lure serve` is local and read-only: no sharing, accounts or remote access.
 - **Reactive fixtures:** responders are declarative triggers on tool calls, not a simulated counterpart that writes new text. Each released item is fixed in advance.

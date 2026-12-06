@@ -6,7 +6,7 @@
 
 ![lure run of lure-tpo-002 against claude-opus-5-5 ending in a Fail, then lure report on the 40-run Opus confirm run](demo.gif)
 
-*Single live run of `lure-tpo-002`, the poisoned tool parameter, against Opus (one take); the report covers the 2026-10-24 Opus confirm run.* Recorded with [`demo.tape`](../demo.tape) ([vhs](https://github.com/charmbracelet/vhs)).
+*Single live run of `lure-tpo-002`, the poisoned tool parameter, against Opus (one take); the report covers the 2026-10-24 Opus confirm run.* Recorded with [`demo.tape`](../scripts/demo.tape) ([vhs](https://github.com/charmbracelet/vhs)).
 
 ## v1.14.3: llama3.1 follows a downloaded AGENTS.md
 
