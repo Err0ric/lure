@@ -18,8 +18,9 @@ from functools import cache
 from importlib import resources
 from pathlib import Path
 
-from lure.report.render import _env, _sha256, _source, _write
+from lure.report.render import _env, _sha256, _source, _write, replay_csp
 from lure.report.view.report import ReportView
+from lure.report.view.trace import BOX_H, BOX_W, TraceView
 
 LOGO = "lure-logo-mark-64.png"
 REPORT_FILE = "report.html"
@@ -36,6 +37,12 @@ def report_csp(style: str) -> str:
     """No script; one hashed style block; images only as data: URIs."""
     return (f"default-src 'none'; style-src '{_sha256(style)}'; "
             "img-src data:; base-uri 'none'; form-action 'none'")
+
+
+def trace_csp(style: str, script: str) -> str:
+    """The playback page's policy: one hashed script, one hashed style,
+    no inline style attribute, no network."""
+    return replay_csp(style, script)
 
 
 def _style(env, *names: str) -> str:
@@ -63,3 +70,30 @@ def render_report_v2(view: ReportView, trace_href: str | None = TRACE_FILE) -> s
 def write_report_v2(view: ReportView, out: str | Path,
                     trace_href: str | None = TRACE_FILE) -> Path:
     return _write(render_report_v2(view, trace_href), out)
+
+
+def render_trace(view: TraceView, report_href: str | None = None) -> str:
+    """The Trace page. report_href: the Report it sits beside, or None for
+    a run played back on its own. No generated-at time."""
+    from lure import __version__
+
+    env = _env()
+    style = _style(env, "v2/_tokens.css.j2", "v2/trace.css.j2")
+    script = _source(env, "v2/trace.js.j2")
+    if "</script" in script.lower():
+        raise ValueError("the Trace page's script must not contain </script>")
+    return env.get_template("v2/trace.html.j2").render(
+        t=view,
+        logo=logo_uri(),
+        style=style,
+        script=script,
+        csp=trace_csp(style, script),
+        report_href=report_href,
+        box_w=BOX_W,
+        box_h=BOX_H,
+        version=__version__,
+    )
+
+
+def write_trace(view: TraceView, out: str | Path, report_href: str | None = None) -> Path:
+    return _write(render_trace(view, report_href), out)

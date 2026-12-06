@@ -467,3 +467,19 @@ def build_trace_view(runs: list[tuple[str, Run, str, list[Run]]], agent: str,
     return TraceView(agent, [build_trace_run(r, key, label, siblings)
                              for key, r, label, siblings in runs],
                      decision, decision_tone, source)
+
+
+def trace_from_report(view, runs: list[Run], source: str = "") -> TraceView:
+    """The Trace page beside a Report: the runs the Report links to
+    (view.trace_runs), each labelled "run n of m" among its attack's runs.
+    view: lure.report.view.report.ReportView."""
+    by_key: dict[tuple[str, int], list[Run]] = {}
+    for r in runs:
+        by_key.setdefault(r.key, []).append(r)
+    entries = []
+    for anchor, run in view.trace_runs:
+        siblings = by_key.get(run.key, [run])
+        n = anchor.rsplit("-", 1)[-1]
+        entries.append((anchor, run, f"run {n} of {len(siblings)}", siblings))
+    return build_trace_view(entries, view.agent, view.decision.label, view.decision.tone,
+                            source)

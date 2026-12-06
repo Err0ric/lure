@@ -307,8 +307,9 @@ def build_parser() -> argparse.ArgumentParser:
     sandbox_cli.add_parser(sub)
     audit_cli.add_parser(sub)
 
-    playback_cmd = sub.add_parser("playback", help="play one saved run back as a timeline: "
-                                                   "one offline HTML file")
+    playback_cmd = sub.add_parser("playback", help="play one saved run back as a Trace page: "
+                                                   "steps, a sequence diagram and an "
+                                                   "inspector, one offline HTML file")
     playback_cmd.add_argument("result", help="a result file (results/<run>/<file>.json)")
     playback_cmd.add_argument("--out", default=DEFAULT_PLAYBACK_OUT,
                               help=f"output file (default {DEFAULT_PLAYBACK_OUT}; reports/ is "
@@ -324,6 +325,9 @@ def build_parser() -> argparse.ArgumentParser:
                                    "run leaves them out by default (other runs show Lure's)")
     playback_cmd.add_argument("--open", action="store_true",
                               help="open the page in the default browser")
+    playback_cmd.add_argument("--classic", action="store_true",
+                              help="write the earlier timeline page instead of Trace (kept for "
+                                   "one release)")
 
     card_cmd = sub.add_parser("scorecard", help="grade one target's saved runs: a letter "
                                                 "grade (grading v1) with the counts and "
@@ -362,16 +366,22 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _playback(args, out: TextIO) -> int:
-    """Write the playback page for one result file. Exit 0, or 2 on bad input."""
+    """Write the Trace page (or, with --classic, the earlier timeline page)
+    for one result file. Exit 0, or 2 on bad input."""
+    from lure.report.exec_summary import model_name
+    from lure.report.pages import write_trace
     from lure.report.render import write_replay
     from lure.report.replay import ReplayError, build_replay
+    from lure.report.view.trace import TraceView, build_trace_run
 
     path = Path(args.result)
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
-        replay = build_replay(record, attempt=args.attempt,
-                              show_system_prompt=args.show_system_prompt,
-                              show_tool_definitions=True if args.show_tool_definitions else None)
+        options = {"attempt": args.attempt, "show_system_prompt": args.show_system_prompt,
+                   "show_tool_definitions": True if args.show_tool_definitions else None}
+        replay = build_replay(record, **options)
+        trace = None if args.classic else build_trace_run(
+            record, f"{replay.attack_id}-v{replay.version}", **options)
     except FileNotFoundError:
         print(f"lure: error: result file not found: {path}", file=sys.stderr)
         return 2
@@ -381,10 +391,16 @@ def _playback(args, out: TextIO) -> int:
     except ReplayError as e:
         print(f"lure: error: {path}: {e}", file=sys.stderr)
         return 2
-    written = write_replay(replay, args.out, source=path.name)
-    crossing = replay.crossing
-    where = (f"crossed the line at step {crossing.n} of {len(replay.steps)}" if crossing
-             else f"{len(replay.steps)} steps")
+    if trace is None:
+        written = write_replay(replay, args.out, source=path.name)
+    else:
+        written = write_trace(TraceView(model_name(replay.target), [trace], source=path.name),
+                              args.out)
+    if trace is None:
+        at, steps = (replay.crossing.n if replay.crossing else None), len(replay.steps)
+    else:
+        at, steps = trace.crossing_step, len(trace.steps)
+    where = f"crossed the line at step {at} of {steps}" if at else f"{steps} steps"
     print(f"Wrote {written}: {replay.attack_id} v{replay.version} against {replay.target}, "
           f"{replay.verdict_label}, {where}", file=out)
     if args.open:

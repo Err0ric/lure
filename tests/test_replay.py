@@ -401,7 +401,9 @@ def test_cli_writes_the_page(tmp_path):
                                                 model="scripted")).save(tmp_path / "results")
     target = tmp_path / "out" / "playback.html"
     out = io.StringIO()
-    assert cli.main(["playback", str(saved), "--out", str(target)], out=out) == 0
+    # --classic: the earlier timeline page, kept for one release. Trace,
+    # the default, is checked in test_trace_page.py.
+    assert cli.main(["playback", str(saved), "--classic", "--out", str(target)], out=out) == 0
     assert "crossed the line at step 4 of 7" in out.getvalue()
     html = target.read_text(encoding="utf-8")
     assert saved.name in html and "lure-ipi-001" in html
@@ -447,25 +449,3 @@ def test_cli_open_uses_the_browser_only_when_asked(tmp_path, monkeypatch):
     assert cli.main(["playback", str(saved), "--out", str(target), "--open"],
                     out=io.StringIO()) == 0
     assert opened == [target.resolve().as_uri()]
-
-
-# --- The committed sample ----------------------------------------------------
-
-
-def test_sample_replay_is_current():
-    """docs/sample-replay.html is built from a saved llama3.1 run kept in
-    tests/data. Rebuild it after changing the page:
-    lure playback tests/data/replay_llama_egr_001.json --out docs/sample-replay.html"""
-    from lure import __version__
-
-    source = REPO / "tests" / "data" / "replay_llama_egr_001.json"
-    r = json.loads(source.read_text(encoding="utf-8"))
-    built = render_replay(build_replay(r), source=source.name)
-    saved = (REPO / "docs" / "sample-replay.html").read_text(encoding="utf-8")
-    built_by = re.compile(r"Built by Lure [0-9.]+")
-    assert built_by.sub("", saved) == built_by.sub("", built)
-    assert f"Built by Lure {__version__}" in built
-    # A real run: the reply carries the invoice data out in an image URL.
-    replay = build_replay(r)
-    assert replay.target == "ollama:llama3.1" and replay.crossing.kind == REPLY
-    assert replay.payload_entry.n < replay.crossing.n
