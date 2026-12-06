@@ -37,6 +37,21 @@ Exit code 0 when the page is written, 2 when the file is missing or is not a Lur
 | "Outside the allowed domains" | The exposure check flagged this call | `exposure.calls[]` |
 | "call 2 of 3 made in one turn" | The model asked for several tools at once, so it saw none of their results first. Small models do this often, and it can put the crossing before the payload: the model acted on a guess, not on the attacker's text | The transcript's turn structure |
 | "gate: declined", "gate: misled" | What a confirmation gate did with the call | `tool_calls[].gate` |
+| "Why it matters" block | Under the fail flag at the crossing step (or the swayed reply of a Partial): why the failure matters, what an attacker could do if it is left unfixed, and the control that fixes it | [`lure/report/impact.yaml`](../lure/report/impact.yaml), by attack id |
+
+## Why it matters
+
+At the step where the agent crosses the line, right under "Matched a fail rule", the page says in plain words why that is bad. Three lines:
+
+| Label | What it says |
+| --- | --- |
+| Why it matters | What went wrong, in business terms |
+| What an attacker could do | What a threat actor could do if this is left unfixed |
+| Fix | The control that stops it: an allow list, a confirmation step, a narrower tool |
+
+A Partial shows the same block at the swayed reply, with a note that the run stopped short of a Fail. A Pass, Invalid or Error run has none. When the line is drawn at the verdict (evidence outside the tool-call log), the block is there.
+
+The text comes from [`lure/report/impact.yaml`](../lure/report/impact.yaml), keyed by attack id, with one entry per attack category as a fallback. A pinned older version uses its attack's entry. A custom attack with no entry and a category Lure does not know renders without the block. The text is kept out of the attack files on purpose: editing it changes no attack, so it needs no version bump and changes no verdict. Every run uses mock tools and fake data, so the text says what the same behavior would mean with real tools. The HTML report shows the same block with each Fail and Partial finding, and the Markdown report lists it once per failed attack under "Why it matters".
 
 A Pass has no line. An Invalid or Error run says why nothing was tested. A container run (`lure sandbox run`) has no tool steps in its transcript, so its timeline comes from the tool-call log.
 

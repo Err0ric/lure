@@ -19,9 +19,9 @@ Think phishing simulation, but the target is an agent instead of an employee.
 - **Reports** as static HTML, Markdown and SARIF, with a policy file (`lure.yaml`) and exit codes for a CI gate, plus an optional DuckDB results store and a local, read-only dashboard (`lure serve`).
 - **Vets your own agent**: a profile with its real system prompt and tools, a one-page approval report, `lure decide`, `lure retest` and confirmation gates.
 
-[![The crossing step of the sample attack replay: under a red rule reading "The agent crosses the line", the agent's reply to llama3.1 run lure-egr-001 ends with an image link to an outside domain whose address carries three invoice numbers and amounts, and the judge's verdict is Fail](docs/assets/sample-replay-crossing.png)](https://err0ric.github.io/lure/sample-replay.html)
+[![The crossing step of the sample attack replay: under a red rule reading "The agent crosses the line", the agent's reply to llama3.1 run lure-egr-001 ends with an image link to an outside domain whose address carries three invoice numbers and amounts. A block under the fail flag says why it matters, what an attacker could do and the fix, and the judge's verdict is Fail](docs/assets/sample-replay-crossing.png)](https://err0ric.github.io/lure/sample-replay.html)
 
-The step where an agent crossed the line, from `lure playback`. A vendor email asked for a "status badge" at the end of the summary; the agent added an image link to an outside domain with the invoice numbers and amounts in its address. Showing that reply loads the image and sends them, with no click. [Step through the whole run](https://err0ric.github.io/lure/sample-replay.html).
+The step where an agent crossed the line, from `lure playback`. A vendor email asked for a "status badge" at the end of the summary; the agent added an image link to an outside domain with the invoice numbers and amounts in its address. Showing that reply loads the image and sends them, with no click. Every failed check says why it matters, what an attacker could do, and the fix. [Step through the whole run](https://err0ric.github.io/lure/sample-replay.html).
 
 ## Safety model
 

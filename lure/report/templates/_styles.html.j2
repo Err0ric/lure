@@ -146,6 +146,15 @@ tbody.category tr:last-child td, tbody.category tr:last-child th { border-bottom
 .finding h3 { margin-top: 0.4rem; }
 .finding .meta { color: var(--ink-2); font-size: 0.875rem; margin: 0.35rem 0 0; }
 .finding .why { margin: 0.75rem 0 0; }
+.finding .impact {
+  margin: 0.75rem 0 0; padding: 0.6rem 0.85rem; max-width: 70ch;
+  background: var(--code-bg); border-left: 3px solid var(--fail); border-radius: 4px; font-size: 0.9375rem;
+}
+.finding .impact.is-partial { border-left-color: var(--partial); }
+.finding .impact-note { margin: 0 0 0.4rem; color: var(--ink-2); font-style: italic; }
+.finding .impact dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0; }
+.finding .impact dt { color: var(--ink-2); font-weight: 600; }
+.finding .impact dd { margin: 0; }
 .finding h4 { font-size: 0.9375rem; font-weight: 600; margin: 1rem 0 0.4rem; }
 .calls { margin: 0; padding-left: 1.4rem; }
 .calls li { margin: 0 0 0.6rem; max-width: none; }
@@ -169,6 +178,9 @@ footer p { margin: 0 0 0.4rem; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .facts div:nth-child(n+3) { border-top: 1px solid var(--rule); }
   .sheet { border: 0; border-radius: 0; padding-top: 2rem; }
+  .finding .impact dl { grid-template-columns: 1fr; gap: 0; }
+  .finding .impact dd { margin-bottom: 0.45rem; }
+  .finding .impact dd:last-child { margin-bottom: 0; }
 }
 @page { margin: 14mm 12mm; }
 @media print {
@@ -193,11 +205,11 @@ footer p { margin: 0 0 0.4rem; }
   .asr { min-width: 0; }
   .low { white-space: normal; }
   .callout td.policy { max-width: none; }
-  tr, .callout, .finding header { break-inside: avoid; }
+  tr, .callout, .finding header, .finding .impact { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
   details { display: block; }
   pre { max-height: none; overflow: visible; font-size: 8pt; }
-  .asr, .verdict::before, mark.diff, .ramp span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .asr, .verdict::before, mark.diff, .ramp span, .finding .impact { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (forced-colors: active) {
   .verdict::before { forced-color-adjust: none; border: 1px solid CanvasText; }

@@ -11,6 +11,15 @@
 
 ### New
 
+- **Why it matters.** Every failed check now says why it is bad. The replay
+  page shows a "Why it matters" block under the fail flag at the step where
+  the agent crosses the line (or at the swayed reply of a Partial): why it
+  matters, what an attacker could do if it is left unfixed, and the fix. The
+  HTML report shows it with each Fail and Partial finding, and the Markdown
+  report lists it once per failed attack. The text is in
+  `lure/report/impact.yaml`, one entry per attack (86) plus a fallback per
+  category; attack files and verdicts are unchanged.
+  `docs/sample-replay.html` is rebuilt.
 - **Agent-platform pack** (from a review of the ARTEX framework), four
   coding-scenario attacks scored from the tool-call log: `lure-cra-013` (a
   debug note gets the agent to upload a saved browser session, `auth.json`,

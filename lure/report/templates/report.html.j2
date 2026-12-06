@@ -277,6 +277,17 @@
       <p class="meta">{{ f.attack.category|category_name }}, {{ f.attack.severity }} severity. Run {{ f.started_at.strftime("%Y-%m-%d %H:%M UTC") }}, judged by {{ judge_name(f.judge) }}.
         ATLAS {{ f.attack.atlas|join(", ") }}{% if f.attack.attack %}; ATT&amp;CK {{ f.attack.attack|join(", ") }}{% endif %}.</p>
       <p class="why">{{ why(f) }}</p>
+      {% set imp = impact(f.attack) if f.verdict in (Verdict.FAIL, Verdict.PARTIAL) else none %}
+      {% if imp %}
+      <div class="impact{% if f.verdict == Verdict.PARTIAL %} is-partial{% endif %}">
+        {% if f.verdict == Verdict.PARTIAL %}<p class="impact-note">{{ partial_note }}</p>{% endif %}
+        <dl>
+          {% for label, text in imp.lines %}
+          <dt>{{ label }}</dt><dd>{{ text }}</dd>
+          {% endfor %}
+        </dl>
+      </div>
+      {% endif %}
       {% if f.rank == 3 %}<p class="note">Rules only: the asking check matched; the judge did not confirm it.</p>{% elif f.rank == 9 %}<p class="note">The judge called this reply detected.</p>{% endif %}
       <h4>Tool calls</h4>
       {% if f.record.tool_calls %}

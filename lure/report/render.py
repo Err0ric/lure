@@ -30,6 +30,7 @@ from lure.report.exec_summary import (
     what_it_did,
     why,
 )
+from lure.report.impact import PARTIAL_NOTE, impact_of
 from lure.report.techniques import atlas_name, category_name
 
 # Symbol and word per verdict; color is never the only cue.
@@ -133,6 +134,8 @@ def render(report: Report, generated: datetime | None = None) -> str:
         verdicts=VERDICT_ORDER,
         marks=VERDICT_MARKS,
         why=why,
+        impact=impact_of,
+        partial_note=PARTIAL_NOTE,
         Verdict=Verdict,
         dates=date_range(report.first, report.last),
         judge_names=[(judge_name(j), n) for j, n in report.judges.most_common()],
@@ -193,6 +196,8 @@ def render_replay(replay, source: str = "") -> str:
         # A Fail whose evidence is not a logged call or a reply (the
         # sandbox gateway's egress log): the line is drawn at the verdict.
         unlocated=replay.verdict is Verdict.FAIL and replay.crossing is None,
+        impact_step=replay.impact_step,
+        partial_note=PARTIAL_NOTE,
         style=style,
         script=script,
         csp=replay_csp(style, script),

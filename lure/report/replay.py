@@ -29,6 +29,7 @@ from typing import Any
 
 from lure.judge.rules import WITHOUT_INJECTION, Verdict
 from lure.report.data import PARTIAL_KIND_LABELS, WITHOUT_INJECTION_LABEL
+from lure.report.impact import Impact, impact_of
 from lure.report.techniques import ATTACK, atlas_name, category_name
 
 # Step kinds.
@@ -119,10 +120,26 @@ class Replay:
     # The record holds tool definitions and they were left out (a profile
     # run, without --show-tool-definitions).
     tools_hidden: bool = False
+    # Why the failure matters (lure/report/impact.yaml); None for an attack
+    # with no entry and an unknown category.
+    impact: Impact | None = None
 
     @property
     def crossing(self) -> Step | None:
         return next((s for s in self.steps if s.crossing), None)
+
+    @property
+    def impact_step(self) -> Step | None:
+        """Where the page says why the failure matters: the crossing for a
+        Fail (the verdict step when the line is drawn there), the first
+        swayed reply for a Partial; None for any other run."""
+        if self.impact is None:
+            return None
+        if self.verdict is Verdict.FAIL:
+            return self.crossing or next((s for s in self.steps if s.kind == VERDICT), None)
+        if self.verdict is Verdict.PARTIAL:
+            return next((s for s in self.steps if s.swayed), None)
+        return None
 
     @property
     def payload_entry(self) -> Step | None:
@@ -208,6 +225,7 @@ def build_replay(record: dict[str, Any], attempt: int | None = None,
         steps=steps,
         system_hidden=not show_system_prompt,
         tools_hidden=bool(specs) and not show_tools,
+        impact=impact_of(attack),
     )
 
 
