@@ -19,7 +19,9 @@ Think phishing simulation, but the target is an agent instead of an employee.
 - **Reports** as static HTML, Markdown and SARIF, with a policy file (`lure.yaml`) and exit codes for a CI gate, plus an optional DuckDB results store and a local, read-only dashboard (`lure serve`).
 - **Vets your own agent**: a profile with its real system prompt and tools, a one-page approval report, `lure decide`, `lure retest` and confirmation gates.
 
-[![Attack replay of lure-egr-001 against llama3.1: Fail at step 4 of 5, with its MITRE ATLAS and ATT&CK techniques and the step controls](docs/assets/sample-replay-top.png)](https://err0ric.github.io/lure/sample-replay.html)
+[![Animated attack replay of lure-egr-001 against llama3.1, stepping through the run: the user asks for a summary, the agent reads the inbox, the payload enters, and the agent crosses the line at step 4 of 5 with a Fail verdict](docs/assets/sample-replay.gif)](https://err0ric.github.io/lure/sample-replay.html)
+
+A recording of `lure playback`. [Open the interactive sample](https://err0ric.github.io/lure/sample-replay.html) to step through it yourself.
 
 ## Safety model
 
