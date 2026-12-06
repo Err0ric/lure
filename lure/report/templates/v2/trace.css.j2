@@ -27,7 +27,8 @@ body { background: var(--well); line-height: 1.55; }
 .controls svg { width: 14px; height: 14px; }
 .controls .count { color: var(--muted); min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
 
-.panes { display: grid; grid-template-columns: 248px minmax(0, 1fr) minmax(300px, 380px); align-items: stretch; }
+.panes { display: grid; grid-template-columns: clamp(200px, 18vw, 248px) minmax(0, 1fr) clamp(300px, 28vw, 380px);
+         align-items: stretch; }
 .steps { border-right: 1px solid var(--rule); padding: 16px 12px; display: flex; flex-direction: column; gap: 6px;
          background: var(--page); }
 .steps .head { font-size: 13px; color: var(--muted); padding: 0 8px 4px; margin: 0; }
@@ -53,8 +54,10 @@ body { background: var(--well); line-height: 1.55; }
 .js .progress span { opacity: 0.25; transition: opacity .3s ease; }
 .js .progress span.on { opacity: 1; }
 
-.diagram { min-width: 0; overflow-x: auto; padding: 24px 16px; }
-.diagram svg { display: block; margin: 0 auto; font-family: var(--sans); overflow: visible; }
+.diagram { min-width: 0; overflow: hidden; padding: 24px 16px; }
+/* The drawing keeps its natural size when the pane is wide enough and
+   scales down, text and all, to fit a narrower pane. */
+.diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: var(--sans); }
 .actor rect { fill: var(--hover); stroke: var(--rule-strong); }
 .actor .name { fill: var(--ink); font-size: 14px; }
 .actor .sub { fill: var(--muted); font-size: 12px; }

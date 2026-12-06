@@ -70,7 +70,7 @@
           <title>{{ a.name }}: {{ a.sub }}</title>
           <rect x="{{ a.x }}" y="0" width="{{ box_w }}" height="{{ box_h }}" rx="10"/>
           <text class="name" x="{{ a.center }}" y="24" text-anchor="middle">{{ a.name }}</text>
-          <text class="sub" x="{{ a.center }}" y="42" text-anchor="middle">{{ a.sub|truncate(19, true, "…", 0) }}</text>
+          <text class="sub" x="{{ a.center }}" y="42" text-anchor="middle">{{ a.sub|truncate(17, true, "…", 0) }}</text>
         </g>
         {% endfor %}
         {% if r.line_y is not none %}
@@ -84,6 +84,7 @@
         {% set end = a.x2 + (7 if a.leftward else -7) %}
         <g class="arrow t-{{ tone }}" data-step="{{ a.step }}">
           <a href="#{{ r.key }}-s{{ a.step }}" data-step="{{ a.step }}" aria-label="{{ a.aria }}">
+            {% if a.full %}<title>{{ a.full }}</title>{% endif %}
             <line x1="{{ a.x1 }}" y1="{{ a.y }}" x2="{{ end }}" y2="{{ a.y }}" marker-end="url(#{{ r.key }}-ah-{{ tone }})"/>
             <text x="{{ a.label_x }}" y="{{ a.label_y }}" text-anchor="middle">{{ a.label }}</text>
           </a>

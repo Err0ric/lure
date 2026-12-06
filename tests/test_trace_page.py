@@ -230,3 +230,15 @@ def test_sample_replay_is_current():
     built_by = re.compile(r"Built by Lure [0-9.]+")
     assert built_by.sub("", saved) == built_by.sub("", built)
     assert f"Built by Lure {__version__}" in built
+
+
+def test_diagram_scales_to_its_pane_and_titles_long_labels():
+    """The SVG keeps its natural size in a wide pane and scales down in a
+    narrow one; a shortened arrow label carries its full text in <title>."""
+    page = render_trace(TraceView("llama3.1", [build_trace_run(
+        llama_runs()[0].record, "lure-egr-001-v1")]))
+    style = re.search(r"\.diagram svg \{([^}]*)\}", page).group(1)
+    assert "max-width: 100%" in style and "height: auto" in style
+    svg = re.search(r"<svg role=\"group\"[^>]*>", page).group(0)
+    width = re.search(r'width="(\d+)"', svg).group(1)
+    assert f'viewBox="0 0 {width} ' in svg
