@@ -121,7 +121,8 @@ def test_no_threshold_is_written_in_the_view_layer():
     every literal other than 0, 1 and 2 must be a named text-length or
     geometry constant."""
     allowed = {"WHAT_LIMIT", "DETAIL_LIMIT", "REASON_LIMIT", "HASH_CHARS", "MAX_KEY_POINTS", "LANE",
-               "BOX_W", "BOX_H", "FIRST_ROW", "ROW", "BOTTOM", "LABEL_GAP", "RULE_GAP", "INSET"}
+               "BOX_W", "BOX_H", "FIRST_ROW", "ROW", "BOTTOM", "LABEL_GAP", "RULE_GAP", "INSET",
+               "CHAR_W", "LABEL_MAX"}
     for path in VIEW.glob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         named = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Assign)

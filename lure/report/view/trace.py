@@ -49,8 +49,8 @@ from lure.report.view.common import (
 
 USER, AGENT, OUTSIDE = "User", "Agent", "Outside"
 # Diagram geometry, in SVG user units.
-LANE = 176
-BOX_W = 128
+LANE = 150
+BOX_W = 120
 BOX_H = 56
 FIRST_ROW = 112
 ROW = 64
@@ -60,6 +60,11 @@ BOTTOM = 40
 LABEL_GAP = 10
 RULE_GAP = 30
 INSET = 4
+# Arrow labels: an estimate of one character's width at the label's font
+# size, and the longest label on a short arrow (a longer arrow fits more),
+# so a label stays inside the drawing. A shortened label keeps its full text in a <title>.
+CHAR_W = 7
+LABEL_MAX = 34
 
 
 @dataclass
@@ -83,10 +88,17 @@ class Arrow:
     tone: str
     label: str
     aria: str
+    full: str = ""
+    # The drawing's width, so the label stays inside it.
+    width: int = 0
 
     @property
     def label_x(self) -> int:
-        return (self.x1 + self.x2) // 2
+        mid = (self.x1 + self.x2) // 2
+        half = len(self.label) * CHAR_W // 2
+        if self.width:
+            mid = max(half, min(mid, self.width - half))
+        return mid
 
     @property
     def label_y(self) -> int:
@@ -290,6 +302,12 @@ def _fold(replay: Replay, calls) -> list[TraceStep]:
                     step.flags.append("The payload enters in this call's result")
                 out.append(step)
             elif result is not None and result.payload_entry:
+                # The call gets its own step and arrow first; the next step
+                # marks its result as the one carrying the payload.
+                out.append(TraceStep(0, "calls", f"Calls {view.name}", f"1 call, {group}", "",
+                                     f"agent to {group}",
+                                     calls=[_call_view(s, None, calls)],
+                                     flags=["Its result carries the payload, next step"]))
                 out.append(TraceStep(0, "entry", "Payload enters",
                                      f"in the {view.name} result", "entry",
                                      f"{group} to agent", calls=[view],
@@ -412,6 +430,7 @@ def _diagram(steps: list[TraceStep], replay: Replay, calls, record) -> tuple[lis
             tone = "fail"
         actors.append(Actor(name, sub, i * LANE, tone))
     at = {a.name: a for a in actors}
+    width = len(actors) * LANE - (LANE - BOX_W)
     arrows: list[Arrow] = []
     y = FIRST_ROW
     reply_turn = 0
@@ -422,8 +441,11 @@ def _diagram(steps: list[TraceStep], replay: Replay, calls, record) -> tuple[lis
         if x1 == x2:
             return
         x1 += INSET if x2 > x1 else -INSET
-        arrows.append(Arrow(step.n, x1, x2, y, tone, label,
-                            f"Step {step.n}, from {a} to {b}: {label}"))
+        room = max(LABEL_MAX, abs(x2 - x1) // CHAR_W)
+        short = label if len(label) <= room else label[:room - 1].rstrip() + "…"
+        arrows.append(Arrow(step.n, x1, x2, y, tone, short,
+                            f"Step {step.n}, from {a} to {b}: {label}",
+                            label if short != label else "", width))
         y += ROW
 
     for s in steps:
@@ -433,7 +455,7 @@ def _diagram(steps: list[TraceStep], replay: Replay, calls, record) -> tuple[lis
             c = s.calls[0]
             group = tool_group(c.lure_tool or _canonical(c.name, calls))
             if s.kind == "entry":
-                add(s, group, AGENT, f"{s.n} {c.name} result with the payload", "entry")
+                add(s, group, AGENT, f"{s.n} result carries the payload", "entry")
                 continue
             dest = OUTSIDE if any(x.outside for x in s.calls) and OUTSIDE in at else group
             label = (f"{s.n} {c.name}" + (f" to {s.calls[0].outside[0]}"

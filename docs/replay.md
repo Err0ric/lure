@@ -14,7 +14,7 @@ lure report results/my-run/ --out reports/my-run.html
 lure playback results/my-run/20261024T212127Z-lure-egr-001.json --open
 ```
 
-`lure report` prints, for example, `Wrote reports/my-run.html: 12 runs of 4 attacks against ollama:llama3.1, 4 findings.` and `Wrote reports/trace.html: 4 runs to play back`. `lure playback` prints `Wrote reports/playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 3 of 4`.
+`lure report` prints, for example, `Wrote reports/my-run.html: 12 runs of 4 attacks against ollama:llama3.1, 4 findings.` and `Wrote reports/trace.html: 4 runs to play back`. `lure playback` prints `Wrote reports/playback.html: lure-egr-001 v1 against ollama:llama3.1, Fail, crossed the line at step 4 of 5`.
 
 The word "replay" has a second meaning in Lure: `lure run --payload-from` runs a saved payload again against a target. `lure report` and `lure playback` call no model. They only read result files.
 

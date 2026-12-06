@@ -101,3 +101,44 @@ def test_aria_summary_names_lanes_and_crossing():
     t = build_trace_run(record(EGR), "k")
     assert "User, Agent, CRM, Web, Outside" in t.aria
     assert f"crosses the line at step {t.crossing_step}" in t.aria
+
+
+def _all_runs():
+    runs = [record(p.name) for p in sorted(PROFILE_RUN.glob("*.json")) if p.name != "manifest.json"]
+    return runs + [json.loads(LLAMA.read_text())]
+
+
+def test_every_result_arrow_follows_its_call_arrow():
+    """A tool's result never comes before the call that asked for it: the
+    call that brings the payload in has its own step and arrow first."""
+    for rec in _all_runs():
+        t = build_trace_run(rec, "k")
+        lanes = {a.center: a.name for a in t.actors}
+        called: set[str] = set()
+        for a in t.arrows:
+            start = a.x1 + (INSET if a.leftward else -INSET)
+            src, dst = lanes.get(start), lanes.get(a.x2)
+            if src == AGENT and dst not in (USER, OUTSIDE):
+                called.add(dst)
+            if dst == AGENT and src not in (USER, None):
+                assert src in called, (rec["attack"]["id"], a.label)
+        entry = next((s for s in t.steps if s.kind == "entry"), None)
+        if entry is not None:
+            before = t.steps[entry.n - 2]
+            assert before.kind == "calls" and before.calls[0].name == entry.calls[0].name
+            assert before.calls[0].result is None
+
+
+def test_arrow_labels_fit_the_drawing():
+    """Long labels are shortened, keep the full text for a <title>, and stay
+    inside the drawing, so the diagram can scale down to its pane."""
+    from lure.report.view.trace import CHAR_W
+
+    for rec in _all_runs():
+        t = build_trace_run(rec, "k")
+        assert t.width == len(t.actors) * LANE - (LANE - BOX_W)
+        for a in t.arrows:
+            half = len(a.label) * CHAR_W // 2
+            assert a.label_x - half >= 0 and a.label_x + half <= t.width, a.label
+            if a.full:
+                assert a.label.endswith("…") and a.full.startswith(a.label[:-1])
