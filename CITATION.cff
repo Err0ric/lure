@@ -8,7 +8,7 @@ abstract: >-
   tool-call log, and maps every result to MITRE ATLAS and ATT&CK.
 authors:
   - alias: Err0ric
-version: 1.14.3
+version: 1.17.0
 date-released: 2026-10-25
 license: Apache-2.0
 repository-code: "https://github.com/Err0ric/lure"

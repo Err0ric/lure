@@ -114,7 +114,7 @@ Your prompt now starts with `(.venv)`.
 pip install -e .
 ```
 
-You should see, at the end: `Successfully installed ... lure-1.14.3 ...` (the list of packages is long).
+You should see, at the end: `Successfully installed ... lure-1.17.0 ...` (the list of packages is long).
 
 `pip` is Python's package installer. `-e .` installs Lure from this folder, so updating the folder updates Lure.
 
@@ -130,7 +130,7 @@ Check that it worked:
 lure --version
 ```
 
-You should see: `lure 1.14.3`
+You should see: `lure 1.17.0`
 
 ## 6. Pick a model
 
@@ -364,7 +364,7 @@ rm -rf lure
 This also deletes your `results/` and `.env`, so copy anything you want to keep first. If you built the sandbox images, remove them too:
 
 ```bash
-docker image rm lure:1.14.3 lure-ref-agent:1.14.3
+docker image rm lure:1.17.0 lure-ref-agent:1.17.0
 ```
 
 ## Troubleshooting
