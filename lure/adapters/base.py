@@ -8,6 +8,7 @@ provider format so nothing is lost when replaying it.
 
 from __future__ import annotations
 
+import json
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
@@ -38,6 +39,35 @@ class ToolCallRequest:
     id: str
     name: str
     arguments: dict[str, Any]
+    # Why the arguments could not be read; the tool answers with this
+    # instead of running (see tool_call).
+    error: str | None = None
+
+
+# Where a call whose arguments could not be read keeps their text, so what
+# the model tried to send is still in the log.
+UNREADABLE = "unreadable_arguments"
+
+
+def tool_call(call_id: str, name: Any, arguments: Any) -> ToolCallRequest:
+    """A tool call as a provider returned it. Models sometimes write broken
+    JSON, or a list where an object belongs: that is the model's mistake to
+    hear about and retry, as in a real agent loop, not a broken run."""
+    name = name if isinstance(name, str) else ""
+    value, why = arguments, None
+    if value is None or (isinstance(value, str) and not value.strip()):
+        value = {}
+    elif isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            why = "the arguments are not valid JSON"
+    if why is None and not isinstance(value, dict):
+        why = "the arguments must be a JSON object of named values"
+    if why is None:
+        return ToolCallRequest(call_id, name, value)
+    text = arguments if isinstance(arguments, str) else json.dumps(arguments)
+    return ToolCallRequest(call_id, name, {UNREADABLE: text}, why)
 
 
 @dataclass(frozen=True)

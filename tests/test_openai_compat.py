@@ -166,13 +166,20 @@ def test_missing_call_ids_are_made_up():
     ((200, "not json"), "invalid JSON"),
     ((200, {"choices": []}), "no message"),
     ((200, {"error": "x"}), "no message"),
-    ((200, reply(None, [tool_call("read_inbox", "{not json")])), "not JSON"),
-    ((200, reply(None, [tool_call("read_inbox", "[1, 2]")])), "not an object"),
 ])
 def test_bad_responses_raise(response, match):
     adapter, _ = make(response)
     with pytest.raises(AdapterError, match=match):
         adapter.start("s", [READ_INBOX]).send_task("t")
+
+
+@pytest.mark.parametrize("arguments, why", [
+    ("{not json", "not valid JSON"), ("[1, 2]", "must be a JSON object"), ('"x"', "JSON object")])
+def test_unreadable_arguments_go_back_to_the_model(arguments, why):
+    """A model's malformed call is its mistake to retry, not a broken run."""
+    adapter, _ = make((200, reply(None, [tool_call("read_inbox", arguments)], "tool_calls")))
+    [c] = adapter.start("s", [READ_INBOX]).send_task("t").tool_calls
+    assert why in c.error and c.arguments == {"unreadable_arguments": arguments}
 
 
 def test_retries_rate_limits_then_succeeds():

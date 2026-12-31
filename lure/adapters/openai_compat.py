@@ -34,6 +34,7 @@ from lure.adapters.base import (
     ToolCallRequest,
     ToolResult,
     ToolSpec,
+    tool_call,
 )
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
@@ -182,19 +183,8 @@ class OpenAICompatConversation(Conversation):
         # Not every server assigns call ids, so make stable ones.
         self._call_count += 1
         fn = call.get("function") or {}
-        args = fn.get("arguments") or {}
-        if isinstance(args, str):
-            try:
-                args = json.loads(args) if args.strip() else {}
-            except json.JSONDecodeError as e:
-                raise AdapterError(f"tool call arguments are not JSON: {args!r}") from e
-        if not isinstance(args, dict):
-            raise AdapterError(f"tool call arguments are not an object: {args!r}")
-        return ToolCallRequest(
-            id=call.get("id") or f"call_{self._call_count}",
-            name=fn.get("name", ""),
-            arguments=args,
-        )
+        return tool_call(call.get("id") or f"call_{self._call_count}", fn.get("name"),
+                         fn.get("arguments"))
 
 
 def _usage(usage: Any) -> dict[str, int]:

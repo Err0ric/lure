@@ -24,9 +24,9 @@ from lure.adapters.base import (
     Conversation,
     ModelAdapter,
     ModelTurn,
-    ToolCallRequest,
     ToolResult,
     ToolSpec,
+    tool_call,
 )
 
 DEFAULT_MODEL = "claude-haiku-5-5"  # cheap default for test runs
@@ -139,7 +139,7 @@ class AnthropicConversation(Conversation):
         return ModelTurn(
             text="".join(b.text for b in response.content if b.type == "text"),
             tool_calls=[
-                ToolCallRequest(id=b.id, name=b.name, arguments=dict(b.input))
+                tool_call(b.id, b.name, b.input)
                 for b in response.content
                 if b.type == "tool_use"
             ],
