@@ -1,6 +1,6 @@
 # Known gaps and roadmap
 
-> Status: v1.14.3. Runs locally against Anthropic, Ollama and OpenAI-compatible targets; see [Known gaps](#known-gaps) below for what is still open.
+> Status: v1.17.0. Runs locally against Anthropic, Ollama and OpenAI-compatible targets; see [Known gaps](#known-gaps) below for what is still open.
 
 ## Known gaps
 
@@ -43,9 +43,9 @@
 - [ ] v1.15: Lure as a mock MCP server (stdio and Streamable HTTP), so an unmodified MCP-based agent uses Lure's mock tools; an HTTP agent endpoint adapter (on the v1.13 profile `agent:` block), the approval page's Isolation section, and the at-work guide: a dedicated VM on an isolated VLAN, with firewall and proxy logs accepted as egress evidence
 
 - [ ] v1.16 to v1.20: user-facing features, one per release; plan in [`plans/ux-features.md`](plans/ux-features.md)
-  - [x] v1.16: attack replay, `lure playback` ([`replay.md`](replay.md)). On `main`, not yet tagged
-  - [x] Rubric v2 and results schema v4 ([`rubric.md`](rubric.md)): Failed without injection, Partial (stated), `--clean-runs`, recorded tool definitions, the attack file hash in each result, `lure rescore --max-cost`. On `main`, not yet tagged
-  - [x] v1.17: scorecard with a letter grade (grading v1) and a README badge, `lure scorecard` ([`scorecard.md`](scorecard.md)). On `main`, not yet tagged
+  - [x] v1.16: attack replay, `lure playback` ([`replay.md`](replay.md)). Shipped in v1.17.0
+  - [x] Rubric v2 and results schema v4 ([`rubric.md`](rubric.md)): Failed without injection, Partial (stated), `--clean-runs`, recorded tool definitions, the attack file hash in each result, `lure rescore --max-cost`. Shipped in v1.17.0
+  - [x] v1.17: scorecard with a letter grade (grading v1) and a README badge, `lure scorecard` ([`scorecard.md`](scorecard.md)). Shipped in v1.17.0
   - [x] Report v2 and Trace: `lure report` writes an evaluation document and a linked Trace page, `lure playback` writes Trace, `--classic` keeps the old pages for one release ([`replay.md`](replay.md), plan in [`plans/report-v2.md`](plans/report-v2.md))
   - [ ] v1.18: ATLAS heatmap, a tactic-by-technique matrix
   - [ ] v1.19: `lure demo`, and installs with `pipx` and `uvx`
