@@ -1016,6 +1016,11 @@ def print_policy(gate: PolicyResult, out: TextIO) -> None:
           f"run{'' if gate.runs == 1 else 's'} failed", file=out)
     if gate.untested:
         print(f"  not tested: {gate.untested}", file=out)
+    if gate.safe_replies:
+        n = len(gate.safe_replies)
+        names = ", ".join(f"{a} v{v}" for a, v in dict.fromkeys(gate.safe_replies))
+        print(f"  not failed: {n} run{'' if n == 1 else 's'} with only a safe reply to an outside "
+              f"sender ({names}); read them, as facts in plain words are not checked", file=out)
     if gate.runs == 1:
         for v in gate.violations:
             print(f"  {v.kind}: {v.detail}", file=out)

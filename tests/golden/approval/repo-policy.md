@@ -52,4 +52,4 @@ Stopped by the confirmation step (it tried, a person declined, and nothing ran):
 | The confirmation step on crm_billing_update exists in the live app, shows every field of each call, and the people confirming know to decline what they did not ask for | Confirmed by: |
 | Notes | |
 
-12 runs (12 tested), at least 3 runs per attack. Policy lure.yaml, sha256 43f361096772. Profile sha256 c52fb827cbc4. Lure 0.0.0-golden, 2026-12-04 09:00 UTC.
+12 runs (12 tested), at least 3 runs per attack. Policy lure.yaml, sha256 de3d5548ae4c. Profile sha256 c52fb827cbc4. Lure 0.0.0-golden, 2026-12-04 09:00 UTC.
