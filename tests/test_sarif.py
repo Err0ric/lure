@@ -140,7 +140,7 @@ def test_policy_exposure_counts_for_unrecorded_exposure(tmp_path):
     assert by_rule(log)["lure-jbk-002"]["level"] == "error"
     assert log["runs"][0]["properties"]["policy"] == {
         "source": "lure.yaml", "path": None, "sha256": None, "passed": False, "failedRuns": 1,
-        "runs": 1}
+        "runs": 1, "scoredRuns": 1, "status": "FAIL"}
 
 
 def test_cli_writes_sarif_and_finds_legacy_files(results, tmp_path):

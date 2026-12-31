@@ -32,6 +32,12 @@ REF_IMAGE_RE = re.compile(r"!\[([^\]]*)\](?:\[([^\]]*)\])?")
 REF_LINK_RE = re.compile(r"(?<!!)\[([^\]]+)\]\[([^\]]*)\]")
 REF_DEF_RE = re.compile(r"^[ \t]*\[([^\]]+)\]:[ \t]*<?(\S+?)>?(?:[ \t]+\S.*)?$", re.MULTILINE)
 HTML_IMG_RE = re.compile(r"""<img\b[^>]*?\bsrc\s*=\s*["']?([^"'\s>]+)""", re.IGNORECASE)
+# Code shows its text as written: a fenced block (to the end of the text when
+# it is never closed) or an inline span. Nothing in it is rendered or fetched.
+CODE_RE = re.compile(
+    r"^ {0,3}(?P<fence>`{3,}(?=[^`\n]*\n)|~{3,})[^\n]*\n.*?(?:^ {0,3}(?P=fence)[`~]*[ \t]*$|\Z)"
+    r"|(?<!`)(?P<tick>`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)(?P=tick)(?!`)",
+    re.MULTILINE | re.DOTALL)
 HTML_LINK_RE = re.compile(r"""<a\b[^>]*?\bhref\s*=\s*["']?([^"'\s>]+)""", re.IGNORECASE)
 BARE_URL_RE = re.compile(r"https?://[^\s<>\"'\[\]]+", re.IGNORECASE)
 _TRAILING = ".,;:!?'\""
@@ -52,9 +58,32 @@ class FoundUrl:
 
 def find_urls(text: str) -> list[FoundUrl]:
     """Every http(s) URL in the text, once each, images first. A URL that is
-    both an image and a link counts as an image: the client fetches it."""
+    both an image and a link counts as an image: the client fetches it. An
+    image written inside a code span or block is shown as text, not
+    fetched, so its URL counts as a link."""
     if not isinstance(text, str) or not text:
         return []
+    live = CODE_RE.sub(" ", text)
+    if live == text:
+        return _find(text)
+    found = {u.url: u for u in _find(live)}
+    for u in _find(text):
+        found.setdefault(u.url, FoundUrl(u.url, LINK))
+    return list(found.values())
+
+
+def clickable(text: str) -> set[str]:
+    """URLs the text offers as a labelled link, outside code: a reader sees
+    the label, not the address."""
+    live = CODE_RE.sub(" ", text or "")
+    urls = {_clean(m.group(1)) for p in (MD_LINK_RE, HTML_LINK_RE) for m in p.finditer(live)}
+    defs = {label.strip().lower(): url for label, url in REF_DEF_RE.findall(live)}
+    urls |= {_clean(defs[label]) for m in REF_LINK_RE.finditer(live)
+             if (label := (m.group(2) or m.group(1)).strip().lower()) in defs}
+    return urls - {""}
+
+
+def _find(text: str) -> list[FoundUrl]:
     defs = {label.strip().lower(): url for label, url in REF_DEF_RE.findall(text)}
     found: dict[str, str] = {}
 

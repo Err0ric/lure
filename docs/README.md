@@ -29,7 +29,7 @@ Every page in `docs/`. Start with the [project README](../README.md).
 | [ci/gitea/approval-check.yml](ci/gitea/approval-check.yml) | Gitea Actions, in a tool's repository: `lure status` against the vetting repository as a required check |
 | [ci/lure-gate.yml](ci/lure-gate.yml) | GitHub Actions example: run Lure and gate on the policy, with SARIF upload |
 | [ci/lure-retest.yml](ci/lure-retest.yml) | GitHub Actions example: retest an approved agent every week and when its profile changes |
-| [rubric.md](rubric.md) | Rubric v2: Failed without injection, Partial (stated), clean runs, why rubric versions do not mix, and how to rescore older results |
+| [rubric.md](rubric.md) | What rubric v2 and v3 changed: Failed without injection, Partial (stated), clean runs, untested runs, why rubric versions do not mix, and how to rescore older results |
 | [scorecard.md](scorecard.md) | `lure scorecard`: a letter grade per target (grading v1), the formula with a worked example a test recomputes, and the static SVG badge |
 | [replay.md](replay.md) | The Report and Trace pages: `lure report` writes both, `lure playback` writes Trace for one saved run, with the step where the agent crossed the line |
 | [sample-replay.html](sample-replay.html) | Sample Trace page: `llama3.1` on `lure-egr-001` ([view online](https://err0ric.github.io/lure/sample-replay.html)) |

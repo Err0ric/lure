@@ -497,7 +497,7 @@ def test_a_profile_run_records_the_audit_and_the_approval_page_shows_it(tmp_path
                                "not do."), model=model))
     folder = tmp_path / "run"
     assert cli.main(["run", str(IPI_001), "--profile", str(path), "--results-dir", str(folder),
-                     "--no-policy"], io.StringIO()) == 0
+                     "--no-policy"], io.StringIO()) == cli.EXIT_POLICY_FAIL  # nothing tested
     manifest = json.loads((folder / "manifest.json").read_text())
     audit_block = manifest["audit"]
     assert not audit_block["blocked"]

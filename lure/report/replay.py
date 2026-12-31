@@ -469,9 +469,11 @@ def mark(text: str, needles: list[str], label: str, base: Segments | None = None
 def _mark_replies(steps: list[Step], evidence: list[dict[str, Any]], rule_set: str,
                   label: str) -> None:
     """Reply evidence: mark the matched text in the reply that holds it, or
-    in the last reply when no reply holds it verbatim."""
+    in the text beside a tool call that does, or in the last reply when none
+    holds it verbatim."""
     replies = [s for s in steps if s.kind == REPLY]
-    if not replies:
+    beside = [s for s in steps if s.kind == SAYS]
+    if not replies and not beside:
         return
     for e in evidence:
         if e.get("rule_set") != rule_set or e.get("calls"):
@@ -481,12 +483,13 @@ def _mark_replies(steps: list[Step], evidence: list[dict[str, Any]], rule_set: s
         if label == HARM and not confirmed:
             continue
         hit = False
-        for s in replies:
+        held = [s for s in replies if any(t in s.text for t in texts)]
+        for s in replies if held else beside:
             if any(t in s.text for t in texts):
                 s.segments = mark(s.text, texts, label, s.segments)
                 hit = True
                 _flag(s, label)
-        if not hit and (texts or label == HARM):
+        if not hit and replies and (texts or label == HARM):
             _flag(replies[-1], label)
 
 

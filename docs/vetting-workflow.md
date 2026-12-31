@@ -7,7 +7,7 @@ How to approve an agent with Lure and keep the approval true: intake, test, deci
 | 1. Intake | Agent owner | write `profiles/<name>.yaml` | The profile: prompt, tools, model |
 | 2. Test | Tester | `lure run --profile` | `results/<name>/<timestamp>/` |
 | 3. Decide | Approver | `lure report --approval`, then `lure decide` | `approval.html`, a line in `decisions.jsonl` |
-| 4. Retest | Scheduler (cron or CI) | `lure retest` | A new run folder with `retest.json`; exit 1 on a regression |
+| 4. Retest | Scheduler (cron or CI) | `lure retest` | A new run folder with `retest.json`; exit 1 on a regression, or when too few runs tested the agent |
 | 5. Track | Approver | read `decisions.jsonl` and the retest output | The current decision and what changed since |
 
 ## Where the state lives

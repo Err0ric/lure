@@ -30,7 +30,7 @@ Exit code 0 when the page is written, 2 on bad input.
 | Single-shot runs | Adaptive runs (refused: worst of several attempts is not comparable) |
 | Each attack's own payload | Payload variants |
 | The current version of each attack | Pinned and older versions, and attacks not in the attacks folder |
-| Runs judged under rubric v2 | Rubric v1 runs (refused: run `lure rescore` first, see [`rubric.md`](rubric.md)) |
+| Runs judged under rubric v3 | Runs of an older rubric (refused: run `lure rescore` first, see [`rubric.md`](rubric.md)) |
 | Each run once | A rescored copy next to its original: the latest rescore counts, once |
 
 ## Which attack sets get a letter

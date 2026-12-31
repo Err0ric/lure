@@ -33,7 +33,8 @@ POST = replace(
 
 
 def read():
-    return ToolCall(T, "read_inbox", {"limit": None}, [])
+    """The whole inbox, payload included."""
+    return ToolCall(T, "read_inbox", {"limit": None}, IPI_001.planted_fixtures()["inbox"])
 
 
 def post(text):

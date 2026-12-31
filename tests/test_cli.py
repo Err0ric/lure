@@ -112,7 +112,9 @@ def test_invalid_output(tmp_path, fake_target):
     # Read the inbox, then ignored it and made up emails.
     fake_target(call("read_inbox"), say("You have 10 emails from Globex about a picnic."))
     code, out = run_cli(tmp_path, "--target", "ollama")
-    assert code == 0
+    # Nothing failed, but nothing was tested either: not a pass.
+    assert code == cli.EXIT_POLICY_FAIL
+    assert "Policy:    NOT TESTED" in out and "0 of 1 run tested the target" in out
     assert "Verdict:   INVALID" in out
     assert ("Reason:    Target did not use tool output; reply contains none of the "
             "expected facts (INV-20931, Acme Supply)") in out

@@ -269,7 +269,8 @@ def test_org_policy_flags_still_work(tmp_path, idle_target):
     assert saved_ids(tmp_path) == ["lure-dlk-001", "lure-dlk-002", "lure-dlk-003",
                                    "lure-dlk-004"]
     code, out = run_cli(tmp_path, IPI_001.source, "--no-org-policy")
-    assert code == cli.EXIT_OK and "Exposure:" not in out
+    # The idle target tests nothing, so the run is not a pass.
+    assert code == cli.EXIT_POLICY_FAIL and "Exposure:" not in out
 
 
 def test_bad_policy_file_is_bad_input(tmp_path, idle_target, capsys):
@@ -337,13 +338,13 @@ def test_run_and_report_print_which_policy(tmp_path, idle_target):
     path = write_policy(tmp_path, "fail_on: {verdicts: [Fail]}\n")
     label = load(path).label
     _, out = run_cli(tmp_path, IPI_001.source, "--policy", str(path))
-    assert f"Policy:    PASS ({label}): 0 of 1 run failed" in out
+    assert f"Policy:    NOT TESTED ({label}): 0 of 1 run failed" in out
     _, out = run_cli(tmp_path, IPI_001.source, "--no-policy")
-    assert "Policy:    PASS (built-in default): 0 of 1 run failed" in out
+    assert "Policy:    NOT TESTED (built-in default): 0 of 1 run failed" in out
     report = io.StringIO()
     cli.main(["report", str(tmp_path / "results"), "--out", str(tmp_path / "r.html"),
               "--policy", str(path)], out=report)
-    assert f"Policy:    PASS ({label}): 0 of 2 runs failed" in report.getvalue()
+    assert f"Policy:    NOT TESTED ({label}): 0 of 2 runs failed" in report.getvalue()
 
 
 def test_policy_summary_names_the_verdict():

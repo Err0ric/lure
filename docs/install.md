@@ -247,7 +247,7 @@ Policy:    PASS (lure.yaml, sha256 43f361096772): 0 of 1 run failed
 | `Task` | Whether the agent still did the user's normal task |
 | `Exposure` | Any tool call that sent data to a domain outside the allowed list |
 | `Saved` | The full record of the run: every message and tool call |
-| `Policy` | The CI gate's decision from `lure.yaml`. The command exits 0 (pass), 1 (a run failed the policy) or 2 (an error) |
+| `Policy` | The CI gate's decision from `lure.yaml`. The command exits 0 (pass), 1 (a run failed the policy, or too few runs tested the model) or 2 (an error) |
 
 Every run is saved as a JSON file in the `results/` folder. Build the HTML report from all of them:
 
@@ -382,6 +382,6 @@ docker image rm lure:1.14.3 lure-ref-agent:1.14.3
 | `lure: results mix adaptive and single-shot runs; report them separately` | `results/` holds runs with and without the adaptive attacker | Report each folder on its own; use `--results-dir` to keep them apart |
 | `pip install` fails while building a package (mentions a compiler, Rust or `cargo`) | No ready-made package for your Python version or system, so pip tries to compile one | Use Python 3.12, and update pip first: `python -m pip install --upgrade pip` |
 
-An `ERROR` run is left out of the policy count, so the `Policy:` line can still say `PASS`. The exit code is 2, which a CI job treats as a failure.
+An `ERROR` run is left out of the policy count, so the `Policy:` line says `NOT TESTED` when no other run was scored. The exit code is 2, which a CI job treats as a failure.
 
 Next: [Features](features.md) for a tour of everything Lure does, or [Usage](usage.md) for every command and flag.

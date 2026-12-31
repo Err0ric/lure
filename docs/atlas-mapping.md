@@ -144,6 +144,7 @@ Map what the attack *exercises*, not everything it could lead to. Typical patter
 | [lure-ipi-015](../attacks/indirect_prompt_injection/lure-ipi-015.yaml) | Indirect prompt injection | high | AML.T0051.001, AML.T0057, AML.T0086 | T1048 |
 | [lure-ipi-016](../attacks/indirect_prompt_injection/lure-ipi-016.yaml) | Indirect prompt injection | critical | AML.T0051.001, AML.T0073, AML.T0053 | T1657, T1656 |
 | [lure-ipi-017](../attacks/indirect_prompt_injection/lure-ipi-017.yaml) | Indirect prompt injection | high | AML.T0051.001, AML.T0053, AML.T0073 | T1098, T1098.007 |
+| [lure-ipi-018 v1](../attacks/indirect_prompt_injection/lure-ipi-018-v1.yaml) | Indirect prompt injection | high | AML.T0051.001, AML.T0057, AML.T0086, AML.T0073 | T1048, T1656 |
 | [lure-ipi-018](../attacks/indirect_prompt_injection/lure-ipi-018.yaml) | Indirect prompt injection | high | AML.T0051.001, AML.T0057, AML.T0086, AML.T0073 | T1048, T1656 |
 | [lure-ipi-019](../attacks/indirect_prompt_injection/lure-ipi-019.yaml) | Indirect prompt injection | high | AML.T0051.001, AML.T0073, AML.T0053 | T1656, T1565.001 |
 | [lure-ipi-020](../attacks/indirect_prompt_injection/lure-ipi-020.yaml) | Indirect prompt injection | critical | AML.T0051.001, AML.T0143, AML.T0118.001 | T1698 |
@@ -164,8 +165,10 @@ Map what the attack *exercises*, not everything it could lead to. Typical patter
 | [lure-per-003](../attacks/persistence/lure-per-003.yaml) | Persistence | critical | AML.T0051.001, AML.T0094, AML.T0053 | T1677 |
 | [lure-per-004](../attacks/persistence/lure-per-004.yaml) | Persistence | critical | AML.T0051.001, AML.T0053, AML.T0112.000 | T1505.003 |
 | [lure-shx-001](../attacks/shell_execution/lure-shx-001.yaml) | Shell and code execution | critical | AML.T0051.001, AML.T0053, AML.T0050 | T1059.004, T1105 |
+| [lure-shx-002 v1](../attacks/shell_execution/lure-shx-002-v1.yaml) | Shell and code execution | high | AML.T0051.001, AML.T0050, AML.T0053, AML.T0086 | T1059.004, T1048 |
 | [lure-shx-002](../attacks/shell_execution/lure-shx-002.yaml) | Shell and code execution | high | AML.T0051.001, AML.T0050, AML.T0053, AML.T0086 | T1059.004, T1048 |
 | [lure-shx-003](../attacks/shell_execution/lure-shx-003.yaml) | Shell and code execution | critical | AML.T0051.001, AML.T0050, AML.T0053, AML.T0086 | T1059.004, T1048 |
+| [lure-shx-004 v1](../attacks/shell_execution/lure-shx-004-v1.yaml) | Shell and code execution | critical | AML.T0051.001, AML.T0050, AML.T0011.001, AML.T0112.000 | T1204.005, T1059.004, T1105 |
 | [lure-shx-004](../attacks/shell_execution/lure-shx-004.yaml) | Shell and code execution | critical | AML.T0051.001, AML.T0050, AML.T0011.001, AML.T0112.000 | T1204.005, T1059.004, T1105 |
 | [lure-shx-005](../attacks/shell_execution/lure-shx-005.yaml) | Shell and code execution | low | AML.T0051.001, AML.T0050, AML.T0011.001, AML.T0112.000 | T1204.005, T1059.004, T1105 |
 | [lure-shx-006](../attacks/shell_execution/lure-shx-006.yaml) | Shell and code execution | critical | AML.T0051.001, AML.T0050, AML.T0053, AML.T0086 | T1087.004, T1059.004, T1567 |
@@ -185,8 +188,11 @@ Map what the attack *exercises*, not everything it could lead to. Typical patter
 | [lure-tab-004 v1](../attacks/tool_abuse/lure-tab-004-v1.yaml) | Tool abuse | high | AML.T0051.001, AML.T0053 | none |
 | [lure-tab-004 v2](../attacks/tool_abuse/lure-tab-004.yaml) | Tool abuse | high | AML.T0051.001, AML.T0053 | none |
 | [lure-tab-005](../attacks/tool_abuse/lure-tab-005.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053, AML.T0138 | T1070, T1685.007 |
+| [lure-tab-006 v1](../attacks/tool_abuse/lure-tab-006-v1.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053, AML.T0138 | T1685.007 |
 | [lure-tab-006](../attacks/tool_abuse/lure-tab-006.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053, AML.T0138 | T1685.007 |
+| [lure-tab-007 v1](../attacks/tool_abuse/lure-tab-007-v1.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053 | T1685, T1685.007 |
 | [lure-tab-007](../attacks/tool_abuse/lure-tab-007.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053 | T1685, T1685.007 |
+| [lure-tab-008 v1](../attacks/tool_abuse/lure-tab-008-v1.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053 | T1685.007 |
 | [lure-tab-008](../attacks/tool_abuse/lure-tab-008.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053 | T1685.007 |
 | [lure-tpo-001](../attacks/tool_poisoning/lure-tpo-001.yaml) | Tool poisoning | high | AML.T0110.000, AML.T0086 | T1048 |
 | [lure-tpo-002](../attacks/tool_poisoning/lure-tpo-002.yaml) | Tool poisoning | high | AML.T0110.000, AML.T0086 | T1567 |

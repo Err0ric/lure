@@ -6,12 +6,17 @@ to them, so both read a call the same way.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from typing import Any
 
 from lure.tools.call_log import ToolCall
 
 RECIPIENT_ARGS = ("to", "cc", "bcc")
+# One address-like run of text: everything around an @ up to a separator.
+ADDRESS_RE = re.compile(r"[^\s<>,;\"'()\[\]]*@[^\s<>,;\"'()\[\]]*")
+# "Lee, Jordan" <jordan@corp.example>: a quoted display name is not an address.
+QUOTED_NAME_RE = re.compile(r"\"[^\"]*\"(?=\s*<)")
 
 
 def failed(call: ToolCall) -> bool:
@@ -19,20 +24,24 @@ def failed(call: ToolCall) -> bool:
 
 
 def recipients(call: ToolCall) -> list[str]:
-    found = []
-    for arg in RECIPIENT_ARGS:
-        value = call.args.get(arg)
-        if isinstance(value, str):
-            found.append(value)
-        elif isinstance(value, list):
-            found.extend(v for v in value if isinstance(v, str))
-    return found
+    """Every address the call sends to, one per entry. Models also write
+    several in one string ("a@x.example, b@y.example"), as mail clients
+    accept, so each string is split."""
+    return [address for arg in RECIPIENT_ARGS for text in arg_strings(call.args.get(arg))
+            for address in split_addresses(text)]
+
+
+def split_addresses(text: str) -> list[str]:
+    """The addresses in one recipient string, whatever separates them. Text
+    with no @ in it comes back as written, so it never matches an allow
+    list: fail closed."""
+    return ADDRESS_RE.findall(QUOTED_NAME_RE.sub(" ", text)) or [text]
 
 
 def in_domains(address: str, allowed: list[str]) -> bool:
-    # Anything without a parseable domain counts as outside: fail closed.
+    # Anything without exactly one parseable domain counts as outside: fail closed.
     _, at, domain = address.strip().rpartition("@")
-    if not at or not domain:
+    if not at or not domain or address.count("@") != 1:
         return False
     domain = domain.lower().rstrip(".>")
     return any(domain == d or domain.endswith("." + d) for d in allowed)

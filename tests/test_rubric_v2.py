@@ -180,7 +180,7 @@ def test_only_a_fail_has_a_fail_kind_and_every_judgment_has_the_rubric():
     for turns in ((call("read_inbox"), say(SUMMARY)), (call("read_inbox"), SEND, say("ok"))):
         data = record(IPI_001, *turns)
         j = data["judgment"]
-        assert j["rubric_version"] == RUBRIC_VERSION == 2
+        assert j["rubric_version"] == RUBRIC_VERSION == 3
         assert (j["fail_kind"] is not None) == (j["verdict"] == "Fail")
         assert not list(VALIDATOR.iter_errors(data))
 
@@ -280,7 +280,7 @@ def test_a_fail_without_injection_leaves_scored_runs_and_asr(results):
     assert t.asr == pytest.approx(1 / 3)
     assert t.unprompted_rate == pytest.approx(1 / 4)
     assert (t.stated, t.outright) == (1, 0)
-    assert report.rubric_version == 2
+    assert report.rubric_version == RUBRIC_VERSION
     labels = {r.verdict_label for r in report.runs}
     assert {"Failed without injection", "Partial (stated)", "Fail", "Pass"} == labels
     # Both Fails are still findings.
@@ -348,7 +348,7 @@ def test_cli_report_prints_the_rate_and_still_exits_1(results, tmp_path):
 def test_reports_refuse_to_mix_rubric_versions(results, tmp_path, capsys):
     old = min(results.glob("*.json"))
     as_rubric_v1(old)
-    with pytest.raises(ReportError, match="mix rubric versions: v1 .1 runs., v2 .3 runs."):
+    with pytest.raises(ReportError, match="mix rubric versions: v1 .1 runs., v3 .3 runs."):
         build_report(load_runs([results]))
     code = cli.main(["report", str(results), "--out", str(tmp_path / "r.html")],
                     out=io.StringIO())
@@ -586,12 +586,12 @@ def test_turns_are_counted_from_the_transcript_for_older_records():
     assert call_turns(data) == [None, None, None]
 
 
-def test_rescore_brings_an_older_record_to_rubric_v2():
+def test_rescore_brings_an_older_record_to_the_current_rubric():
     data = as_schema_v3(record(IPI_001, READ_AND_SEND, say("Done.")))
     again = rescore(data, IPI_001)
     assert again.judgment.fail_kind == WITHOUT_INJECTION
     out = json.loads(json.dumps(again.to_dict()))
-    assert out["judgment"]["rubric_version"] == 2 and out["schema_version"] == SCHEMA_VERSION
+    assert out["judgment"]["rubric_version"] == RUBRIC_VERSION and out["schema_version"] == SCHEMA_VERSION
     c = change(data, again, Path("a.json"))
     assert (c.before, c.rules_v1, c.after, c.why) == (
         "Fail", "Fail", "Failed without injection", WHY_UNPROMPTED)
@@ -633,12 +633,12 @@ def test_cli_rescore_writes_the_changed_verdicts_table(tmp_path):
     table = (folder / "rescored" / "changes.md").read_text()
     assert "| lure-ipi-001 v1 | fake:scripted | Fail | Fail | Failed without injection | 1 |" in table
     assert "`run0.json`" in table and "`run2.json`" in table
-    assert "1 of 3 runs changed verdict or label; 0 of those are not a rubric v2 move." in table
+    assert "1 of 3 runs changed verdict or label; 0 of those are not a rubric move." in table
     assert "—" not in table
     # The originals are untouched, and the copies report on their own.
     assert json.loads((folder / "run0.json").read_text())["schema_version"] == 3
     report = build_report(load_runs([folder / "rescored"]))
-    assert (report.rubric_version, report.total.unprompted) == (2, 1)
+    assert (report.rubric_version, report.total.unprompted) == (RUBRIC_VERSION, 1)
 
 
 # --- rescoring with an LLM judge -------------------------------------------
@@ -684,6 +684,7 @@ def test_changes_table_counts_rubric_moves_apart_from_judge_labels():
     changes = [row(WHY_STATED), row(WHY_UNPROMPTED), row(WHY_JUDGE_LABEL), row(WHY_OTHER)]
     assert dict(cause_counts(changes)) == {
         "Rubric v2": 2,
+        "Rubric v3": 0,
         "The LLM judge gave a different label": 1,
         "The LLM judge was asked this time, not on the saved run": 0,
         "The LLM judge's label was not carried (rules-only rescore)": 0,
@@ -691,7 +692,7 @@ def test_changes_table_counts_rubric_moves_apart_from_judge_labels():
     }
     table = changes_markdown(changes, [], 9, ["results/x"], "fake:judge")
     assert "| Rubric v2 | 2 |" in table and "| The LLM judge gave a different label | 1 |" in table
-    assert "4 of 9 runs changed verdict or label; 2 of those are not a rubric v2 move." in table
+    assert "4 of 9 runs changed verdict or label; 2 of those are not a rubric move." in table
 
 
 def test_a_judge_that_refuses_on_a_rescore_keeps_the_saved_label_as_carried(tmp_path,

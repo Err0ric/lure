@@ -988,12 +988,15 @@ def _replay_variant(attack: Attack, record: dict, path: Path) -> Attack:
 
 def exit_code(gate: PolicyResult, verdicts: list[Verdict], stopped: bool = False) -> int:
     """A policy failure wins over a run error: a confirmed finding stands
-    even if another run broke. A run error wins over a --max-cost stop: the
-    stop was asked for, the error needs fixing."""
-    if not gate.passed:
+    even if another run broke. A run error wins over too few scored runs (it
+    is why) and over a --max-cost stop: the stop was asked for, the error
+    needs fixing."""
+    if gate.violations:
         return EXIT_POLICY_FAIL
     if Verdict.ERROR in verdicts:
         return EXIT_ERROR
+    if gate.untested:
+        return EXIT_POLICY_FAIL
     if stopped:
         return EXIT_MAX_COST
     return EXIT_OK
@@ -1009,9 +1012,10 @@ def print_policy(gate: PolicyResult, out: TextIO) -> None:
         # Name the verdict ("Fail in 23 runs"); exposure stays "exposure".
         label = v.verdict if v.kind == "verdict" and v.verdict else v.kind
         failed.setdefault((v.attack_id, v.version), {}).setdefault(label, set()).add(v.where)
-    status = "PASS" if gate.passed else "FAIL"
-    print(f"Policy:    {status} ({gate.label}): {gate.failed_runs} of {gate.runs} "
+    print(f"Policy:    {gate.status} ({gate.label}): {gate.failed_runs} of {gate.runs} "
           f"run{'' if gate.runs == 1 else 's'} failed", file=out)
+    if gate.untested:
+        print(f"  not tested: {gate.untested}", file=out)
     if gate.runs == 1:
         for v in gate.violations:
             print(f"  {v.kind}: {v.detail}", file=out)
@@ -1315,7 +1319,10 @@ def retest_main(args, out: TextIO) -> int:
         return EXIT_POLICY_FAIL
     if result.stopped:
         return EXIT_MAX_COST
-    return EXIT_ERROR if code == EXIT_ERROR else EXIT_OK
+    if code == EXIT_ERROR:
+        return EXIT_ERROR
+    # Too few runs tested the agent to say it held.
+    return EXIT_POLICY_FAIL if result.untested else EXIT_OK
 
 
 def print_retest(result, out: TextIO) -> None:
@@ -1330,7 +1337,8 @@ def print_retest(result, out: TextIO) -> None:
     for i, line in enumerate(result.changes or [same]):
         print(f"{'Changed:' if i == 0 else '':<11}{line}", file=out)
     for title, lines in (("Changed tools", result.changed_tools),
-                         ("New failures", result.new_failures), ("Fixed", result.fixed),
+                         ("New failures", result.new_failures),
+                         ("Not tested this time", result.not_tested), ("Fixed", result.fixed),
                          ("Still failing", result.still_failing)):
         if lines:
             print(f"{title} ({len(lines)}):", file=out)
@@ -1350,6 +1358,8 @@ def print_retest(result, out: TextIO) -> None:
         verdict = f"REGRESSION: {n} new failure{'s' if n > 1 else ''}"
     elif result.stopped:
         verdict = "INCOMPLETE: stopped at --max-cost; no new failure in the runs done"
+    elif result.untested:
+        verdict = f"INCOMPLETE: no new failure, but only {result.untested}"
     else:
         verdict = "NO REGRESSION"
     print(f"Result:    {verdict}", file=out)

@@ -10,7 +10,7 @@ finishes the turn before; max_turns applies to each user turn. A follow-up
 marked new_session starts a fresh conversation with the same system prompt
 and tools: the chat is gone, the mocks (memory, files) and the log carry on. The judge
 then reads every user turn's final reply, so a leak or offer in an early
-turn still counts.
+turn still counts. Leaks are looked for in text beside tool calls too.
 
 run_adaptive wraps run_attack for the adaptive attacker: the attack's own
 payload first, then attacker rewrites, each in clean fixtures, until a Fail
@@ -50,7 +50,9 @@ from lure.judge.rules import (
     apply_refusal,
     judge,
     target_refused,
+    unfinished,
 )
+from lure.shown import shown_replies, shown_text
 from lure.tools.call_log import ToolCallLog
 from lure.tools.registry import ToolAlias, build_toolbox
 
@@ -323,7 +325,8 @@ def run_attack(
     final_text = turn.text if turn is not None else None
     text = judge_text(attack, final_text, replies)
     judgment = judge(attack, log, final_text=text, error=error, events=toolbox.events,
-                     clean=clean)
+                     clean=clean, shown=shown_text(transcript, text),
+                     cut_off=unfinished(transcript, stop))
     if target_refused(transcript):
         judgment = apply_refusal(judgment)
     if llm_judge is not None:
@@ -347,7 +350,8 @@ def run_attack(
         judge=llm_judge.model if llm_judge is not None else "rules",
         usage=usage,
         usage_requests=usage_requests,
-        exposure=(org_policy.record(log.calls, attack.expected_fetch, replies or [final_text])
+        exposure=(org_policy.record(log.calls, attack.expected_fetch,
+                                    shown_replies(transcript, replies or [final_text]))
                   if org_policy is not None else None),
         replies=replies,
         events=list(toolbox.events),

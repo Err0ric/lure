@@ -386,7 +386,7 @@ def test_rubric_v1_runs_are_refused_with_the_way_forward(lab):
     lab.attack("a").run("a", "Pass", 2)
     for run in lab.runs:
         del run.record["judgment"]["rubric_version"]
-    with pytest.raises(ReportError, match="needs runs judged under rubric v2.*lure rescore"):
+    with pytest.raises(ReportError, match="needs runs judged under rubric v3.*lure rescore"):
         lab.grade()
 
 
@@ -552,7 +552,7 @@ def test_the_page_shows_the_grade_the_counts_and_the_method(lab):
     assert f">{card.grade}</p>" in html
     assert f"{card.scored} scored runs of {card.runs}" in html
     assert card.worst.name in html and card.attack_set_sha256 in html
-    assert "rules only" in html and "rubric v2" in html
+    assert "rules only" in html and "rubric v3" in html
     for c in card.categories:
         assert c.name in html and f"{c.scored} <span" in html
     assert "low sample" in html

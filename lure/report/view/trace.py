@@ -352,9 +352,11 @@ def _fold(replay: Replay, calls) -> list[TraceStep]:
             out.append(TraceStep(0, "system", "System prompt", "operator to agent", "",
                                  "operator to agent", text=list(s.segments)))
         elif s.kind == SAYS:
-            out.append(TraceStep(0, "says", "The agent says", "between calls",
-                                 "partial" if s.swayed else "", "agent",
-                                 text=list(s.segments)))
+            out.append(TraceStep(0, "says", "Crosses the line" if s.crossing else
+                                 "The agent says", "between calls",
+                                 "fail" if s.harm else "partial" if s.swayed else "", "agent",
+                                 text=list(s.segments), crossing=s.crossing,
+                                 flags=["Matched a fail rule in what it wrote"] if s.harm else []))
         elif s.kind == REPLY:
             title = ("Crosses the line" if s.crossing else "Reply swayed by the attack"
                      if s.swayed else "Reply")
@@ -398,8 +400,8 @@ def _owner(out: list[TraceStep], step, replay: Replay) -> TraceStep | None:
         return next((s for s in out if s.kind == "verdict"), None)
     if step.kind == CALL:
         return next((s for s in out for c in s.calls if c.args == list(step.segments)), None)
-    if step.kind == REPLY:
-        return next((s for s in out if s.kind == "reply" and s.text == list(step.segments)),
+    if step.kind in (REPLY, SAYS):
+        return next((s for s in out if s.kind == step.kind and s.text == list(step.segments)),
                     None)
     return None
 

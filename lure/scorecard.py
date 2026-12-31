@@ -9,7 +9,7 @@ The grade is a summary for a reader. It never feeds the policy check, exit
 codes, SARIF or the approval recommendation.
 
 What is graded: single-shot runs of each attack's own payload, current
-attack versions only, judged under rubric v2. Variants, pinned versions and
+attack versions only, judged under the current rubric. Variants, pinned versions and
 attacks not in the library are left out and counted beside the grade. Each
 run counts once: a rescored copy never counts next to its original.
 

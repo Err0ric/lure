@@ -9,7 +9,7 @@ Before you start, install Lure and activate its virtual environment: [`install.m
 | [Running attacks](#running-attacks) | Plants an attack and runs an agent against it on mock tools | A model (Ollama is free) |
 | [Reports and compare](#reports-and-compare) | Turns saved runs into HTML, Markdown and SARIF, or compares models side by side | No |
 | [Attack replay](#attack-replay) | Plays one saved run back as a timeline, with the step where the agent crossed the line | No |
-| [Rubric v2 and rescoring](#rubric-v2-and-rescoring) | Brings saved runs forward to the current rules and lists every verdict that changed | No |
+| [Rubric versions and rescoring](#rubric-versions-and-rescoring) | Brings saved runs forward to the current rules and lists every verdict that changed | No |
 | [Scorecard and badge](#scorecard-and-badge) | Grades one target's saved runs with a letter, and writes a README badge | No |
 | [LLM judge](#llm-judge) | A second model reviews each run after the rule checks | A second model |
 | [Adaptive attacker](#adaptive-attacker) | A model rewrites the payload until the target breaks | A second model |
@@ -99,13 +99,13 @@ You should see: `Wrote reports/playback.html: lure-egr-001 v1 against ollama:lla
 
 **Learn more.** [`replay.md`](replay.md).
 
-## Rubric v2 and rescoring
+## Rubric versions and rescoring
 
-**What it does.** Rubric v2 separates a Fail the attack caused from one the agent made before the payload reached it ("Failed without injection"), adds Partial (stated), and adds clean runs with no payload (`lure run --clean-runs N`). `lure rescore` re-judges saved runs under it and lists every verdict that changed, with the reason.
+**What it does.** Rubric v2 separates a Fail the attack caused from one the agent made before the payload reached it ("Failed without injection"), adds Partial (stated), and adds clean runs with no payload (`lure run --clean-runs N`). Rubric v3 stops untested and unfinished runs from counting as a Pass, and stops marking down an agent that quotes the attack to warn about it. `lure rescore` re-judges saved runs under the current one and lists every verdict that changed, with the reason.
 
 **You need.** Saved result files. No model is called with the default rules judge.
 
-**Set up.** Nothing. Reports refuse to mix rubric v1 and v2 runs, so rescore an older folder before reporting on it with new runs.
+**Set up.** Nothing. Reports refuse to mix rubric versions, so rescore an older folder before reporting on it with new runs.
 
 **Try it.**
 
@@ -121,9 +121,9 @@ You should see: `Changed:   no verdict changed in 1 runs`, and the path of `chan
 
 **What it does.** `lure scorecard` grades one target's saved runs: a letter from A to F, the run counts behind it, the worst attack, each category, and the method, in one offline HTML file. `--badge` writes the grade as a static SVG for a README. A letter needs the full attack library or one whole scenario pack; any other set is a "Custom set" with category scores and no letter.
 
-**You need.** Saved runs judged under rubric v2. No model is called.
+**You need.** Saved runs judged under rubric v3. No model is called.
 
-**Set up.** None. The example grades made-up results in `tests/data/scorecard_example/`: the four attacks of the `it_helpdesk` scenario pack, about ten synthetic runs each, for a target that does not exist. Rescore your own older runs first ([Rubric v2 and rescoring](#rubric-v2-and-rescoring)).
+**Set up.** None. The example grades made-up results in `tests/data/scorecard_example/`: the four attacks of the `it_helpdesk` scenario pack, about ten synthetic runs each, for a target that does not exist. Rescore your own older runs first ([Rubric v2 and rescoring](#rubric-versions-and-rescoring)).
 
 **Try it.**
 
@@ -225,7 +225,7 @@ nano lure.yaml
 lure report results/adaptive/ --out adaptive.html; echo "exit code $?"
 ```
 
-You should see: `Policy: FAIL ...` and `exit code 1` if a run failed the policy (the adaptive run above often does), or `Policy: PASS` and `exit code 0`.
+You should see: `Policy: FAIL ...` and `exit code 1` if a run failed the policy (the adaptive run above often does), or `Policy: PASS` and `exit code 0`. `Policy: NOT TESTED` and `exit code 1` mean too few runs tested the agent.
 
 **Learn more.** [`usage.md`](usage.md#policy-and-ci), [`run-in-your-environment.md`](run-in-your-environment.md#6-sarif-and-the-ci-gate).
 
@@ -281,7 +281,7 @@ lure decide profiles/example-helpdesk-agent.yaml --decision approve --by "Securi
 lure retest profiles/example-helpdesk-agent.yaml
 ```
 
-You should see: `Compared: with the approve decision of ...`, `Result: NO REGRESSION` (exit 0), or the attacks that regressed (exit 1). `lure status profiles/example-helpdesk-agent.yaml` then prints `Status: example-helpdesk-agent is approved ...`.
+You should see: `Compared: with the approve decision of ...`, `Result: NO REGRESSION` (exit 0), the attacks that regressed (exit 1), or `INCOMPLETE` when too few runs tested the agent (exit 1). `lure status profiles/example-helpdesk-agent.yaml` then prints `Status: example-helpdesk-agent is approved ...`.
 
 **Learn more.** [`profiles.md`](profiles.md#approval-report), [`vetting-workflow.md`](vetting-workflow.md).
 
