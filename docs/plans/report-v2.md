@@ -2,7 +2,7 @@
 
 Phase 0 of the report redesign. Status: waiting for review. Nothing below is built yet.
 
-Branch `report-v2`, cut from `main` at `882cadf` (local `main` was 11 commits behind `origin/main`; it was fast-forwarded first, so `impact.yaml` and the why-it-matters work are included). The branch lives in a git worktree at `/Users/erich/code/lure-report-v2` so the shared checkout at `/Users/erich/code/lure` never switches branches. The design reference `docs/design/report-v2/` is copied in from `origin/design/report-v2-mockups` (`f1bbe21`).
+Branch `report-v2`, cut from `main` at `882cadf` (local `main` was 11 commits behind `origin/main`; it was fast-forwarded first, so `impact.yaml` and the why-it-matters work are included). The branch lives in its own git worktree, so the main checkout never switches branches. The design reference `docs/design/report-v2/` is copied in from `origin/design/report-v2-mockups` (`f1bbe21`).
 
 ## 1. What was read
 
