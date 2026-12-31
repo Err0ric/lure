@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (v1.17.0)
+## v1.17.0 (2026-12-31)
 
 ### Rubric v3 and the pass/fail gate
 
@@ -124,7 +124,7 @@ suspicious." earned an A. Details: [`docs/rubric.md`](docs/rubric.md).
   recommendation, `lure report` and `lure compare` are as before.
 - No grade, badge or leaderboard row is published for any model.
 
-## Unreleased (v1.16.0)
+## v1.16.0 (not released on its own, shipped in v1.17.0)
 
 ### New
 
