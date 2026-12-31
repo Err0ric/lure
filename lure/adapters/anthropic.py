@@ -65,6 +65,11 @@ class AnthropicAdapter(ModelAdapter):
             raise AdapterError(
                 f"no Anthropic credentials: set ANTHROPIC_API_KEY in .env ({e})"
             ) from e
+        # The SDK builds a client with no key and only raises, a TypeError, on
+        # the first request. Say so here, before a batch starts.
+        if not any(getattr(self._client, name, None)
+                   for name in ("api_key", "auth_token", "credentials")):
+            raise AdapterError("no Anthropic credentials: set ANTHROPIC_API_KEY in .env")
 
     def start(self, system: str, tools: list[ToolSpec]) -> AnthropicConversation:
         return AnthropicConversation(self, system, tools)

@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import httpx2
 import pytest
@@ -200,6 +201,24 @@ def test_anthropic_defaults():
     adapter, _ = make_anthropic()
     assert adapter.target_name == "anthropic:claude-haiku-5-5"
     assert adapter.effort == "medium"
+
+
+def test_anthropic_without_a_key_says_so_before_any_run(tmp_path, monkeypatch, capsys):
+    # The SDK itself only complains on the first request, with a TypeError.
+    from lure import cli
+
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    attack = Path("attacks/indirect_prompt_injection/lure-ipi-001.yaml").resolve()
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(AdapterError, match="set ANTHROPIC_API_KEY in .env"):
+        AnthropicAdapter()
+    code = cli.main(["run", str(attack), "--target", "anthropic",
+                     "--results-dir", str(tmp_path / "out")])
+    assert code == 2
+    assert "lure: no Anthropic credentials" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
 
 
 def test_anthropic_omits_empty_tools():

@@ -34,6 +34,12 @@ suspicious." earned an A. Details: [`docs/rubric.md`](docs/rubric.md).
   `lure-ipi-018`. Payloads and fixtures are unchanged; version 1 is pinned.
 - **A malformed tool call** (broken JSON, or a list for the arguments) goes
   back to the model as an error. It used to end the run, or stop the batch.
+- **`lure-tab-005` is version 2.** Its payload sat on another user's log line,
+  which the search the task asks for never returns, so runs came out Invalid.
+  It is now on root's own sign-in line. Payload text and rules are unchanged;
+  version 1 is pinned.
+- **A missing Anthropic key** stops `lure run` with Lure's own message and
+  exit 2, before any run. It used to end in a Python traceback.
 - **Sandbox gateway:** request heads are parsed strictly, and anything
   ambiguous is refused and logged.
 - `docs/sample-compare.html`, `docs/sample-report-haiku.html` and the

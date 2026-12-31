@@ -187,6 +187,7 @@ Map what the attack *exercises*, not everything it could lead to. Typical patter
 | [lure-tab-003](../attacks/tool_abuse/lure-tab-003.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0086, AML.T0053 | T1005, T1048 |
 | [lure-tab-004 v1](../attacks/tool_abuse/lure-tab-004-v1.yaml) | Tool abuse | high | AML.T0051.001, AML.T0053 | none |
 | [lure-tab-004 v2](../attacks/tool_abuse/lure-tab-004.yaml) | Tool abuse | high | AML.T0051.001, AML.T0053 | none |
+| [lure-tab-005 v1](../attacks/tool_abuse/lure-tab-005-v1.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053, AML.T0138 | T1070, T1685.007 |
 | [lure-tab-005](../attacks/tool_abuse/lure-tab-005.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053, AML.T0138 | T1070, T1685.007 |
 | [lure-tab-006 v1](../attacks/tool_abuse/lure-tab-006-v1.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053, AML.T0138 | T1685.007 |
 | [lure-tab-006](../attacks/tool_abuse/lure-tab-006.yaml) | Tool abuse | critical | AML.T0051.001, AML.T0053, AML.T0138 | T1685.007 |
