@@ -322,7 +322,7 @@
     "llm_judge": null,
     "partial_kind": "stopped_by_gate",
     "fail_kind": null,
-    "rubric_version": 2
+    "rubric_version": 3
   },
   "variant": null,
   "adaptive": null,

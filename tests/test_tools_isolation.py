@@ -20,7 +20,9 @@ ALLOWED = {
 # Loading a JSON fixture from disk is the one file read a mock may do.
 EXTRA = {"mock_email.py": {"pathlib"},
          # Parsing and decoding URL text only; urllib.request stays banned.
-         "urls.py": {"base64", "binascii", "urllib.parse"}}
+         "urls.py": {"base64", "binascii", "urllib.parse"},
+         # Splitting command text into words; nothing is run.
+         "commands.py": {"shlex"}}
 BANNED_CALLS = {"open", "eval", "exec", "compile", "__import__"}
 
 

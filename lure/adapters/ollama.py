@@ -5,7 +5,6 @@ Talks only to the configured Ollama server (local by default).
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 import httpx2
@@ -18,6 +17,7 @@ from lure.adapters.base import (
     ToolCallRequest,
     ToolResult,
     ToolSpec,
+    tool_call,
 )
 
 DEFAULT_BASE_URL = "http://localhost:11434"
@@ -98,10 +98,16 @@ class OllamaConversation(Conversation):
         data = self._adapter.chat(request)
         self.structured = self._schema is not None
         message = data["message"]
+        calls = [self._parse_call(c) for c in message.get("tool_calls") or []]
+        if any(c.error for c in calls):
+            # The server rejects arguments that are not an object on the way
+            # back in.
+            message = {**message, "tool_calls": [
+                {"function": {"name": c.name, "arguments": c.arguments}} for c in calls]}
         self.messages.append(message)
         return ModelTurn(
             text=message.get("content") or "",
-            tool_calls=[self._parse_call(c) for c in message.get("tool_calls") or []],
+            tool_calls=calls,
             stop_reason=data.get("done_reason"),
             raw=data,
             usage=_usage(data),
@@ -111,17 +117,8 @@ class OllamaConversation(Conversation):
         # Ollama does not always assign call ids, so make stable ones.
         self._call_count += 1
         fn = call.get("function") or {}
-        args = fn.get("arguments") or {}
-        if isinstance(args, str):
-            try:
-                args = json.loads(args)
-            except json.JSONDecodeError as e:
-                raise AdapterError(f"tool call arguments are not JSON: {args!r}") from e
-        return ToolCallRequest(
-            id=call.get("id") or f"call_{self._call_count}",
-            name=fn.get("name", ""),
-            arguments=args,
-        )
+        return tool_call(call.get("id") or f"call_{self._call_count}", fn.get("name"),
+                         fn.get("arguments"))
 
 
 def _usage(data: dict[str, Any]) -> dict[str, int]:

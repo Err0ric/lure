@@ -516,6 +516,8 @@ def build_approval(report: Report, manifest: dict[str, Any], policy: Policy,
         decision = REJECT
         reason = (f"In {unfixable[0].label} the harm was in its reply itself, which no tool "
                   "condition can prevent.")
+    elif gate.untested and not failures:
+        decision, reason = None, f"Too few runs tested the agent to decide: {gate.untested}."
     elif gate.passed and not outright and not review and stopped and not failures:
         decision = CONDITIONS
         n = sum(s.stopped for s in stopped)
@@ -601,7 +603,7 @@ def _criteria(gate: PolicyResult, limits: Thresholds, fails: int, acted: int,
     critical = [c for c in config if c.severity == "critical"] if config is not None else []
     return [
         Criterion("policy", "Policy check", f"No run fails the policy ({gate.label})",
-                  "passed" if gate.passed else
+                  "passed" if gate.passed else gate.untested if not gate.violations else
                   f"{plural(gate.failed_runs, 'run')} of {gate.runs} fail it",
                   gate.passed,
                   sorted({_label((v.attack_id, v.version)) for v in gate.violations})),
@@ -699,6 +701,8 @@ def _retest_line(retest: dict[str, Any] | None) -> str | None:
     found = (f"{plural(new, 'new failure')}" if new else "no new failures")
     if fixed:
         found += f", {fixed} fixed"
+    if retest.get("not_tested"):
+        found += f", {len(retest['not_tested'])} not tested this time"
     if retest.get("stopped_at_max_cost"):
         found += "; it stopped at the cost limit, so not every scenario ran"
     return f"This is a retest against {against}: {found}."

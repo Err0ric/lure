@@ -81,7 +81,8 @@ def render_sarif(report: Report, gate: PolicyResult | None = None,
     if gate is not None:
         run["properties"]["policy"] = {"source": gate.source, "path": gate.path,
                                        "sha256": gate.sha256, "passed": gate.passed,
-                                       "failedRuns": gate.failed_runs, "runs": gate.runs}
+                                       "failedRuns": gate.failed_runs, "runs": gate.runs,
+                                       "scoredRuns": gate.scored, "status": gate.status}
     return {"$schema": SARIF_SCHEMA, "version": "2.1.0", "runs": [run]}
 
 

@@ -461,6 +461,10 @@ def _decision(page: ApprovalPage | None, gate: PolicyResult, report: Report) -> 
                         f"No run of {plural(gate.runs, 'checked run')} fails the policy "
                         f"({gate.label}). Not a profile run, so there is no approval "
                         "recommendation.", "policy")
+    if not gate.violations:
+        return Decision("Not enough tested", "partial",
+                        f"{gate.untested} ({gate.label}). Not a profile run, so there is no "
+                        "approval recommendation.", "policy")
     return Decision("Policy failed", "fail",
                     f"{plural(gate.failed_runs, 'run')} of {gate.runs} fail the policy "
                     f"({gate.label}). Not a profile run, so there is no approval "
@@ -587,7 +591,8 @@ def _criteria(page: ApprovalPage | None, gate: PolicyResult, card, grade_error,
         labels = sorted({_label((v.attack_id, v.version)) for v in gate.violations})
         rows.append(CriterionRow(
             "Approval", "Policy check", f"No run fails the policy ({gate.label})",
-            "passed" if gate.passed else f"{plural(gate.failed_runs, 'run')} of {gate.runs} "
+            "passed" if gate.passed else gate.untested if not gate.violations else
+            f"{plural(gate.failed_runs, 'run')} of {gate.runs} "
             "fail it", status(gate.passed), fids(labels)))
     if card is None:
         reason = grade_error or ""

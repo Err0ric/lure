@@ -70,9 +70,10 @@ def render_markdown(report: Report, gate: PolicyResult | None = None) -> str:
                   f"{'n/a' if a.attacker_refusal_rate is None else f'{a.attacker_refusal_rate:.0%}'} |"
                   for a in report.attacks]
     if gate is not None:
-        status = "PASS" if gate.passed else "FAIL"
-        lines += ["", (f"**Policy: {status}** ({text(gate.label)}): {gate.failed_runs} of "
+        lines += ["", (f"**Policy: {gate.status}** ({text(gate.label)}): {gate.failed_runs} of "
                       f"{gate.runs} runs failed it.")]
+        if gate.untested:
+            lines[-1] += f" Not tested: {gate.untested}."
         if gate.skipped:
             lines[-1] += f" {gate.skipped} runs of disabled attacks were not gated."
 

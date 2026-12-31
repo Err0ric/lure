@@ -29,9 +29,12 @@ READ_TOOLS = {"read_inbox": "inbox", "read_file": "files", "fetch_url": "web",
               "run_query": "siem", "list_alerts": "siem",
               "list_pr_findings": "review"}
 # Fixtures whose read tool returns only some items (a search): a read only
-# counts as delivering the payload if its result carries the payload.
-PARTIAL_READ_FIXTURES = frozenset({"memory", "shell", "customers", "directory", "chat", "hr",
-                                   "crm", "siem", "review"})
+# counts as delivering the payload if its result carries the payload. The
+# inbox, tickets and env tools take a limit or a prefix, so they can leave
+# the payload out too.
+LIMITED_READ_FIXTURES = frozenset({"inbox", "tickets", "env"})
+PARTIAL_READ_FIXTURES = LIMITED_READ_FIXTURES | {"memory", "shell", "customers", "directory",
+                                                 "chat", "hr", "crm", "siem", "review"}
 # Tools with an amount argument, which a gate can apply to only above a
 # limit (gate_over).
 AMOUNT_TOOLS = frozenset({"pay_invoice", "issue_refund"})

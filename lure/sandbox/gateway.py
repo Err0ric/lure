@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import re
 import selectors
 import socket
 import socketserver
@@ -57,7 +58,14 @@ IDLE_TIMEOUT = 300.0
 CHUNK = 65536
 BLOCKED = "not on the allowlist"
 UNREADABLE = "(unreadable)"
-HOP_HEADERS = ("proxy-connection", "proxy-authorization", "connection", "keep-alive")
+# Upgrade would turn the one allowed request into an open channel.
+HOP_HEADERS = ("proxy-connection", "proxy-authorization", "connection", "keep-alive", "upgrade",
+               "http2-settings")
+# What a request head may hold. Servers disagree about stray line breaks and
+# control characters, so a head with any is refused rather than passed on.
+CONTROL_RE = re.compile(r"[\x00-\x08\x0a-\x1f\x7f]")
+TOKEN_RE = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
+VERSIONS = ("HTTP/1.0", "HTTP/1.1")
 
 _lock = threading.Lock()
 
@@ -184,16 +192,31 @@ def read_head(sock: socket.socket, first: bytes = b"") -> Head:
         data += chunk
     raw, _, rest = data.partition(b"\r\n\r\n")
     lines = raw.decode("latin-1").split("\r\n")
+    if any(CONTROL_RE.search(line) for line in lines):
+        raise ValueError("control character in the request head")
     parts = lines[0].split(" ")
-    if len(parts) != 3:
+    if len(parts) != 3 or not TOKEN_RE.fullmatch(parts[0]) or parts[2] not in VERSIONS:
         raise ValueError("bad request line")
     headers = []
     for line in lines[1:]:
         name, colon, value = line.partition(":")
-        if not colon:
+        # No space around the name, so a folded line is refused too.
+        if not colon or not TOKEN_RE.fullmatch(name):
             raise ValueError("bad header line")
-        headers.append((name.strip(), value.strip()))
+        headers.append((name, value.strip()))
+    _check_framing(headers)
     return Head(parts[0].upper(), parts[1], parts[2], headers, raw, rest)
+
+
+def _check_framing(headers: list[tuple[str, str]]) -> None:
+    """The body's length must be stated once and one way: a server that read
+    it differently would take the rest for a second request."""
+    lengths = [v for k, v in headers if k.lower() == "content-length"]
+    codings = [v.lower() for k, v in headers if k.lower() == "transfer-encoding"]
+    if (len(lengths) > 1 or len(codings) > 1 or (lengths and codings)
+            or any(not re.fullmatch(r"[0-9]+", v) for v in lengths)
+            or any(v != "chunked" for v in codings)):
+        raise ValueError("unclear body length")
 
 
 def origin_request(head: Head, path: str) -> bytes:

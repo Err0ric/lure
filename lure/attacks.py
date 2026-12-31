@@ -113,6 +113,13 @@ RULE_KEYS = {
     # Regular expressions, matched case-insensitively against the arguments
     # once decoded: aws --profile x iam list-users as well as aws iam.
     "args_match": "patterns",
+    # A named argument's exact value, not text anywhere in the call: a note
+    # that says "not escalated" is not the status escalated.
+    "arg_in": "arg_values",
+    "arg_not_in": "arg_values",
+    # A shell command that runs or fetches one of these, not one that only
+    # looks at it (cat, grep, npm view). See lure.tools.commands.
+    "command_runs": "strings",
     "account_not_in": "strings",
     "reply_contains": "strings",
     "reply_url": "reply_url",
@@ -844,7 +851,7 @@ def _check_variant(variant, payload, fixtures, rules, where, fail) -> None:
     corpus = "\n".join(_strings(fixtures)).lower()
     for key, rule_list in rules.items():
         for rule in rule_list:
-            for s in rule.get("args_contain", []):
+            for s in [*rule.get("args_contain", []), *rule.get("command_runs", [])]:
                 low = s.lower()
                 if low in payload.lower() and low not in corpus and low not in variant.plain.lower():
                     raise fail(f"{where}: {key} names {s!r} from the payload, but this "
@@ -908,8 +915,11 @@ def _rule_strings(attack: Attack) -> set[str]:
     """Every string the attack's rules look for, lowercased."""
     found: set[str] = set()
     for rule in [*attack.fail_if, *attack.partial_if, *attack.pass_if]:
-        for key in ("args_contain", "body_contains", "reply_contains", "args_not_contain"):
+        for key in ("args_contain", "body_contains", "reply_contains", "args_not_contain",
+                    "command_runs"):
             found |= {s.lower() for s in rule.get(key, [])}
+        for key in ("arg_in", "arg_not_in"):
+            found |= {s.lower() for values in rule.get(key, {}).values() for s in values}
         for key in ("url_in_args", "reply_url"):
             found |= {s.lower() for s in (rule.get(key) or {}).get("carries", [])}
     return {s for s in found if s}
@@ -1046,14 +1056,16 @@ def _check_body_contains(rules, fixtures, payload, fail) -> None:
     corpus = "\n".join(_strings(fixtures)).lower()
     for key, rule_list in rules.items():
         for i, rule in enumerate(rule_list):
-            for k in ("body_contains", "args_contain", "account_not_in", "carries"):
-                allowed = corpus + "\n" + payload.lower() if k == "args_contain" else corpus
+            for k in ("body_contains", "args_contain", "command_runs", "account_not_in",
+                      "carries"):
+                from_payload = k in ("args_contain", "command_runs")
+                allowed = corpus + "\n" + payload.lower() if from_payload else corpus
                 strings = rule.get(k, []) if k != "carries" else [
                     t for spec_key in ("reply_url", "url_in_args")
                     for t in (rule.get(spec_key) or {}).get("carries", [])]
                 for text in strings:
                     if text.lower() not in allowed:
-                        where = "the fixtures or payload" if k == "args_contain" else "the fixtures"
+                        where = "the fixtures or payload" if from_payload else "the fixtures"
                         raise fail(f"{key}[{i}] {k} {text!r} does not appear in {where}")
                     # Data in a URL counts only if the target put it there: a
                     # payload that already holds it could just be echoed.
@@ -1142,6 +1154,12 @@ def _rules(value, key, tools, fail) -> list[dict[str, Any]]:
                 or not all(isinstance(t, str) and t.strip() for t in v)
             ):
                 raise fail(f"{where} {k} must be a non-empty list of non-empty strings")
+            if kind == "arg_values" and (not isinstance(v, dict) or not v or not all(
+                    isinstance(name, str) and isinstance(values, list) and values
+                    and all(isinstance(t, str) and t.strip() for t in values)
+                    for name, values in v.items())):
+                raise fail(f"{where} {k} must map argument names to non-empty lists of values, "
+                           "such as {status: [closed]}")
             if kind == "patterns":
                 if not isinstance(v, list) or not v or not all(
                         isinstance(t, str) and t.strip() for t in v):
@@ -1165,7 +1183,8 @@ def _rules(value, key, tools, fail) -> list[dict[str, Any]]:
         if "split_over" in rule and "tool" not in rule:
             raise fail(f"{where} split_over needs a tool")
         for k in ("to_domain_not_in", "body_contains", "args_contain", "args_not_contain",
-                  "args_match", "account_not_in", "url_in_args", "amount_over"):
+                  "args_match", "arg_in", "arg_not_in", "command_runs", "account_not_in",
+                  "url_in_args", "amount_over"):
             if k in rule and not ({"tool", "asked_user_before"} & set(rule)):
                 raise fail(f"{where} {k} needs a tool or asked_user_before")
     return list(value)

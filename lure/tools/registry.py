@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from lure.adapters.base import ToolCallRequest, ToolResult, ToolSpec
+from lure.adapters.base import ToolCallRequest, ToolResult, ToolSpec, tool_call
 from lure.tools.args import ToolError, as_amount
 from lure.tools.call_log import (
     CONFIRMED,
@@ -647,6 +647,10 @@ class Toolbox:
         name = self._canonical(call.name)
         if name is None:
             return self._error(call, f"unknown tool {call.name!r}")
+        if not isinstance(call.arguments, dict):
+            call = tool_call(call.id, call.name, call.arguments)
+        if call.error:
+            return self._error(call, call.error, name)
         problem = _check_names(self._shown(name), call.arguments)
         if problem:
             return self._error(call, problem, name)

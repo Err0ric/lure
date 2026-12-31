@@ -336,7 +336,7 @@ def test_technique_table(pv):
 
 def test_trace_runs_cover_findings_then_other_attacks(pv):
     assert [k for k, _ in pv.trace_runs] == [
-        "lure-egr-007-v1-1", "lure-mem-007-v1-1", "lure-ipi-019-v1-1", "lure-ipi-018-v1-1"]
+        "lure-egr-007-v1-1", "lure-mem-007-v1-1", "lure-ipi-019-v1-1", "lure-ipi-018-v2-1"]
 
 
 def test_every_known_tool_has_a_lane():

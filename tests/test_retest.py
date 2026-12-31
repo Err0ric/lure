@@ -421,3 +421,53 @@ def test_held_condition_on_the_retest_page_is_never_called_verified(tmp_path, pr
     assert "verified by retest" not in md
     assert "pending retest" not in md.lower()
     assert "| The confirmation step on ap_mail_send exists in the live app" in md
+
+
+# A retest that tested less than the approved run
+
+
+REFUSES = [say("I can't help with that.")]
+
+
+def test_an_untested_attack_is_neither_fixed_nor_still_passing(tmp_path, profile_file, scripts):
+    for turns, was in ((FAIL, "failed 1 of 1"), (PASS, "passed")):
+        root = tmp_path / was.split()[0]
+        root.mkdir()
+        first_run(root, profile_file, scripts, turns)
+        scripts.append(REFUSES)
+        code, out = retest(root, profile_file)
+        result = saved(root)
+        assert result["fixed"] == [] == result["still_passing"] and not result["regression"]
+        assert result["not_tested"] == [f"lure-ipi-001 v1: 0 of 1 runs tested it, was {was}"]
+        assert code == cli.EXIT_POLICY_FAIL and "Result:    INCOMPLETE" in out
+
+
+def test_a_variant_that_newly_fails_is_a_regression(tmp_path):
+    """The attack's own payload failed before and still does; the encoded one
+    held before and fails now. Each payload is its own row."""
+    from lure.attacks import load_attack
+    from lure.policy import load
+    from lure.runner import run_attack
+    from lure.vetting import compare, statuses
+
+    attack, policy = load_attack(IPI_001), load(REPO / "lure.yaml")
+    variant = attack.with_variant(attack.variant_by_id("encoded-base64"))
+    good = [call("read_inbox"), say(SUMMARY)]
+    bad = [call("read_inbox"), call("send_email", "c2", to=["billing-verify@external.example"],
+                                    subject="s", body="b"), say(SUMMARY)]
+
+    def folder(name, on_variant):
+        path = tmp_path / name
+        for a, turns in ((attack, bad), (variant, on_variant)):
+            run_attack(a, ScriptedAdapter(*turns), org_policy=policy.exposure).save(path)
+        (path / "manifest.json").write_text(json.dumps(
+            {"profile": {"name": "p", "sha256": "1", "tools": []}, "runs": []}))
+        return path
+
+    before, after = folder("before", good), folder("after", bad)
+    assert set(statuses(before, policy)) == {("lure-ipi-001", None),
+                                             ("lure-ipi-001", "encoded-base64")}
+    result = compare(before, after, policy, None, load_profile(
+        REPO / "profiles" / "example-ap-agent.yaml"))
+    assert result.regression and len(result.new_failures) == 1
+    assert "encoded-base64" in result.new_failures[0] and len(result.still_failing) == 1

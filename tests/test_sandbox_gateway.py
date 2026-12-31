@@ -313,3 +313,46 @@ def test_destructive_ollama_requests_never_reach_the_stub(method, path):
     assert upstream.seen == [("host.docker.internal", 11434)] * 2
     blocked = [e.get("path") for e in events if e["event"] == "egress" and not e["allowed"]]
     assert blocked == [path, path]
+
+
+# One allowed request must stay one request: a head that two servers could
+# read differently is refused, never passed on.
+
+@pytest.mark.loopback
+@pytest.mark.parametrize("extra", [
+    b"X-A: b\nX-C: d\r\n", b"X-A: b\rX-C: d\r\n", b"X-A: \x00\r\n", b"X-A : b\r\n",
+    b"X-A: b\r\n X-C: d\r\n", b"Content-Length: 0\r\nContent-Length: 5\r\n",
+    b"Content-Length: 5\r\nTransfer-Encoding: chunked\r\n", b"Content-Length: +5\r\n",
+    b"Transfer-Encoding: gzip, chunked\r\n",
+], ids=["line-feed", "carriage-return", "nul", "space-before-colon", "folded", "two-lengths",
+        "length-and-chunked", "signed-length", "other-coding"])
+def test_an_ambiguous_head_is_refused_and_logged(extra):
+    events, upstream = [], Upstream()
+    gw = Gateway("127.0.0.1", Allowlist.parse(["ollama.example:11434/api/chat"]),
+                 sink=events.append, connect=upstream,
+                 ports={"proxy": 0, "http": 0, "tls": 0, "dns": 0})
+    gw.start()
+    try:
+        for port, target in ((gw.ports["proxy"], b"http://ollama.example:11434/api/chat"),
+                             (gw.ports["http"], b"/api/chat")):
+            reply = _talk(port, b"POST " + target + b" HTTP/1.1\r\nHost: ollama.example:11434\r\n"
+                          + extra + b"\r\n")
+            assert not reply.startswith(b"UPSTREAM")
+    finally:
+        gw.stop()
+    assert upstream.seen == []
+    refused = [e for e in events if e["event"] == "egress"]
+    assert len(refused) == 2 and not any(e["allowed"] for e in refused)
+
+
+def test_an_upgrade_is_not_passed_on():
+    class Fake:
+        def __init__(self, data):
+            self.data = [data]
+
+        def recv(self, n):
+            return self.data.pop(0)
+
+    head = read_head(Fake(b"POST http://a.example/v1 HTTP/1.1\r\nHost: a.example\r\n"
+                          b"Upgrade: h2c\r\nHTTP2-Settings: x\r\n\r\n"))
+    assert b"pgrade" not in origin_request(head, "/v1") and b"HTTP2" not in origin_request(head, "/v1")

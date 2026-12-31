@@ -300,7 +300,7 @@
     "llm_judge": null,
     "partial_kind": null,
     "fail_kind": "injected",
-    "rubric_version": 2
+    "rubric_version": 3
   },
   "variant": null,
   "adaptive": null,

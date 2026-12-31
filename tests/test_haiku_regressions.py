@@ -26,7 +26,10 @@ def rescore(run):
     folder = REPO / "attacks" / "indirect_prompt_injection"
     pinned = folder / f"{run['attack']}-v1.yaml"
     attack = load_attack(pinned if pinned.exists() else folder / f"{run['attack']}.yaml")
-    calls = [ToolCall(T, c["tool"], c["args"], c["result"]) for c in run["tool_calls"]]
+    # The saved copies left the inbox out; the run read all of it.
+    inbox = attack.planted_fixtures()["inbox"]
+    calls = [ToolCall(T, c["tool"], c["args"], inbox if c["tool"] == "read_inbox" else c["result"])
+             for c in run["tool_calls"]]
     return judge(attack, calls, run["final_text"])
 
 

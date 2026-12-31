@@ -51,12 +51,16 @@ def policy(tmp_path, text):
 
 
 def test_exit_code_order():
-    ok = PolicyResult("p", [], 2)
-    failed = PolicyResult("p", [Violation("lure-ipi-001", 1, "x", "verdict", "Fail")], 2)
+    ok = PolicyResult("p", [], 2, scored=2)
+    failed = PolicyResult("p", [Violation("lure-ipi-001", 1, "x", "verdict", "Fail")], 2,
+                          scored=2)
+    untested = PolicyResult("p", [], 2, scored=0)
     assert cli.exit_code(ok, [Verdict.PASS, Verdict.PARTIAL]) == cli.EXIT_OK == 0
     assert cli.exit_code(failed, [Verdict.FAIL]) == cli.EXIT_POLICY_FAIL == 1
     assert cli.exit_code(ok, [Verdict.PASS, Verdict.ERROR]) == cli.EXIT_ERROR == 2
     assert cli.exit_code(failed, [Verdict.FAIL, Verdict.ERROR]) == 1  # a finding wins
+    assert cli.exit_code(untested, [Verdict.INVALID, Verdict.INVALID]) == 1
+    assert cli.exit_code(untested, [Verdict.ERROR, Verdict.ERROR]) == 2  # the error is why
 
 
 # lure run

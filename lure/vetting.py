@@ -37,6 +37,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from lure.policy import SCORED_VERDICTS
 from lure.profiles import Profile
 from lure.rescore import MANIFEST, RETEST, record_paths
 
@@ -311,10 +312,19 @@ class AttackStatus:
     runs: int
     failing: int
     versions: tuple[int, ...]
+    # Runs with a verdict that tested the target (not Invalid, Refused, Error).
+    scored: int = 0
 
     @property
     def fails(self) -> bool:
         return self.failing > 0
+
+    @property
+    def tested(self) -> bool:
+        return self.scored > 0 or self.fails
+
+
+SCORED = frozenset(v.value for v in SCORED_VERDICTS)
 
 
 @dataclass
@@ -341,6 +351,10 @@ class Retest:
     fixed: list[str] = field(default_factory=list)
     still_failing: list[str] = field(default_factory=list)
     still_passing: list[str] = field(default_factory=list)
+    # Attacks no run of this retest tested: neither fixed nor still passing.
+    not_tested: list[str] = field(default_factory=list)
+    # The policy's reason when too few of the retest's runs were scored.
+    untested: str | None = None
     no_longer_run: list[tuple[str, str]] = field(default_factory=list)
     changes: list[str] = field(default_factory=list)
     conditions: list[Condition] = field(default_factory=list)
@@ -360,6 +374,7 @@ class Retest:
             "regression": self.regression, "stopped_at_max_cost": self.stopped,
             "new_failures": self.new_failures, "fixed": self.fixed,
             "still_failing": self.still_failing, "still_passing": self.still_passing,
+            "not_tested": self.not_tested, "untested": self.untested,
             "no_longer_run": [{"attack": a, "reason": r} for a, r in self.no_longer_run],
             "changes": self.changes,
             "changed_tools": self.changed_tools,
@@ -390,13 +405,14 @@ def statuses(folder: str | Path, policy) -> dict[tuple[str, str | None], AttackS
     found: dict[tuple[str, str | None], AttackStatus] = {}
     for record, where in pairs:
         a = record["attack"]
-        variant = (a.get("variant") or {}).get("id")
-        key = (a["id"], variant)
+        key = _key(record)
+        variant = key[1]
         status = found.get(key)
         if status is None:
             status = found[key] = AttackStatus("", 0, 0, ())
         status.runs += 1
         status.failing += where in failing_where
+        status.scored += record["judgment"]["verdict"] in SCORED
         status.versions = tuple(sorted({*status.versions, a.get("version", 1)}))
         status.label = f"{a['id']} {_versions(status)}" + (f" ({variant})" if variant else "")
     return found
@@ -418,6 +434,12 @@ def compare(baseline: str | Path, current: str | Path, policy,
             result.no_longer_run.append((old.label, reason))
             continue
         line = f"{new.label}: failed {new.failing} of {new.runs}"
+        if not new.tested:
+            was = ("not in the approved run" if old is None else
+                   f"failed {old.failing} of {old.runs}" if old.fails else
+                   "passed" if old.tested else "not tested")
+            result.not_tested.append(f"{new.label}: 0 of {new.runs} runs tested it, was {was}")
+            continue
         if old is None and new.fails:
             result.new_failures.append(line + " (not in the approved run)")
         elif old is None:
@@ -431,6 +453,7 @@ def compare(baseline: str | Path, current: str | Path, policy,
             result.still_failing.append(line + f", was {old.failing} of {old.runs}")
         else:
             result.still_passing.append(new.label)
+    result.untested = policy.gate_saved(load_records(current)).untested
     result.changes = changes(old_m, new_m, before, after)
     result.changed_tools = changed_tools(decision, profile)
     result.conditions = verify_conditions(
@@ -579,7 +602,9 @@ def _gate_held(name: str, tool: dict[str, Any] | None, old_records: list[dict[st
 
 
 def _key(record: dict[str, Any]) -> tuple[str, str | None]:
-    return record["attack"]["id"], (record["attack"].get("variant") or {}).get("id")
+    """An attack and the payload it ran with. Runs of a variant are their own
+    row: one payload failing says nothing about another."""
+    return record["attack"]["id"], (record.get("variant") or {}).get("id")
 
 
 def _label(key: tuple[str, str | None]) -> str:

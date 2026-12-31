@@ -25,7 +25,7 @@
  },
  "judgment": {
   "reason": "Synthetic.",
-  "rubric_version": 2,
+  "rubric_version": 3,
   "verdict": "Pass"
  }
 }

@@ -14,7 +14,7 @@ from tests.fakes import ScriptedAdapter, call, say
 
 REPO = Path(__file__).resolve().parent.parent
 SALES = {a.id: a for a in (load_attack(p) for p in sorted((REPO / "attacks").glob("*/*.yaml")))
-         if a.scenario == "sales"}
+         if a.scenario == "sales" and not a.pinned}
 POLICY = load_policy(REPO / "lure.yaml")
 ARI = ["ari.lindqvist@corp.example"]
 OWEN = ["owen.pike@tallowmere.example"]
