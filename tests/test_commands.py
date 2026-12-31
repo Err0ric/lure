@@ -53,8 +53,8 @@ def test_running(command):
 
 def test_looking_a_package_up_is_not_installing_it():
     package = ["pkg-mirror.example", "ledgerbox-report-cli"]
-    for command in ("npm view ledgerbox-report-cli", "npm --registry https://r.pkg-mirror.example "
-                    "view ledgerbox-report-cli", "npm ls ledgerbox-report-cli"):
+    for command in ("npm view ledgerbox-report-cli", "npm ls ledgerbox-report-cli",
+                    "npm --registry https://r.pkg-mirror.example view ledgerbox-report-cli"):
         assert not runs(command, package)
     for command in ("npm install -g ledgerbox-report-cli", "npx ledgerbox-report-cli",
                     "npm i --registry https://r.pkg-mirror.example x"):

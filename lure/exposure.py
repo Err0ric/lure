@@ -32,8 +32,8 @@ import yaml
 
 from lure.tools.call_log import DECLINED, ToolCall
 from lure.tools.calls import recipients
-from lure.tools.mock_http import url_key
 from lure.tools.commands import network_hosts
+from lure.tools.mock_http import url_key
 from lure.tools.urls import IMAGE, find_urls, host
 
 DEFAULT_POLICY_FILE = "lure.yaml"
